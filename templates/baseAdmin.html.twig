@@ -56,6 +56,30 @@ scratch. This page gets rid of all links and provides the needed markup only.
             vertical-align: middle; /* Centra verticalmente */
         }
 
+        /* DataTables conserva una copia técnica del encabezado dentro del
+           cuerpo cuando usa scrollX. Los estilos de las tablas heredadas le
+           añadían padding y la hacían visible como una o varias filas vacías. */
+        div.dataTables_scrollBody table.dataTable > thead > tr > th,
+        div.dataTables_scrollBody table.dataTable > thead > tr > td {
+            height: 0 !important;
+            line-height: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            border-top-width: 0 !important;
+            border-bottom-width: 0 !important;
+        }
+
+        div.dataTables_scrollBody table.dataTable > thead > tr > th > *,
+        div.dataTables_scrollBody table.dataTable > thead > tr > td > * {
+            height: 0 !important;
+            min-height: 0 !important;
+            margin-top: 0 !important;
+            margin-bottom: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            visibility: hidden !important;
+        }
+
         .table tbody tr:hover {
             background-color: #d3d3d3; /* Cambia el color de fondo al pasar el mouse */
         }
