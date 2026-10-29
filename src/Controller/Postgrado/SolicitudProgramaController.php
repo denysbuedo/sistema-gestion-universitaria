@@ -31,6 +31,8 @@ use App\Repository\Postgrado\PresencialidadProgramaRepository;
 use App\Repository\Postgrado\RolComisionRepository;
 use App\Repository\Postgrado\SolicitudProgramaComisionRepository;
 use App\Repository\Postgrado\SolicitudProgramaDictamenRepository;
+use App\Repository\Postgrado\SolicitudProgramaDocumentoRepository;
+use App\Repository\Postgrado\SolicitudProgramaHistorialRepository;
 use App\Repository\Postgrado\SolicitudProgramaInstitucionRepository;
 use App\Repository\Postgrado\SolicitudProgramaPresencialidadRepository;
 use App\Repository\Postgrado\SolicitudProgramaRepository;
@@ -97,7 +99,53 @@ class SolicitudProgramaController extends AbstractController
             $post = $request->request->all();
 
             if ($form->isSubmitted() && $form->isValid()) {
-                if ($this->getParameter('id_tipo_solicitud_red') == $post['solicitud_programa']['tipoSolicitud']) {//tipo red
+                $naturaleza = $solicitudPrograma->getNaturalezaSolicitud();
+                $programaReferencia = $solicitudPrograma->getProgramaReferencia();
+                if (in_array($naturaleza, ['IMPARTIR_EXISTENTE', 'NUEVA_VERSION'], true) && !$programaReferencia) {
+                    $this->addFlash('error', 'Debe seleccionar el programa aprobado de referencia.');
+                    return $this->redirectToRoute('app_solicitud_programa_registrar', $academicDomain === 'grado_cientifico' ? ['ambito' => 'grado_cientifico'] : [], Response::HTTP_SEE_OTHER);
+                }
+                if ($programaReferencia) {
+                    $solicitudPrograma->setTipoPrograma($programaReferencia->getTipoPrograma());
+                    $solicitudPrograma->setRamaCiencia($programaReferencia->getRamaCiencia());
+                    $solicitudPrograma->setOriginalDe($programaReferencia->getUniversidad());
+                }
+                if ($naturaleza === 'NUEVA_VERSION' && (($solicitudPrograma->getPorcentajeModificacion() ?? 0) <= 50) && !$solicitudPrograma->isCambiaDenominacion() && !$solicitudPrograma->isCambiaObjetivos()) {
+                    $this->addFlash('error', 'Una nueva versión requiere modificar más del 50 % de los créditos, la denominación o los objetivos generales.');
+                    return $this->redirectToRoute('app_solicitud_programa_registrar', $academicDomain === 'grado_cientifico' ? ['ambito' => 'grado_cientifico'] : [], Response::HTTP_SEE_OTHER);
+                }
+
+                $requiredEvidence = [
+                    'dictamenInstitucional' => 'Debe adjuntar el dictamen institucional favorable.',
+                    'nombramientoComite' => 'Debe adjuntar el nombramiento del comité académico y el claustro.',
+                    'curriculosClaustro' => 'Debe adjuntar los currículos resumidos del claustro.',
+                ];
+                if (stripos((string) $solicitudPrograma->getTipoPrograma()?->getNombre(), 'especialidad') !== false) {
+                    $requiredEvidence['demandaEspecialidad'] = 'Las especialidades requieren la solicitud del organismo demandante.';
+                    if (!$solicitudPrograma->getOrganismoDemandante()) {
+                        $this->addFlash('error', 'Debe identificar el organismo o entidad demandante de la especialidad.');
+                        return $this->redirectToRoute('app_solicitud_programa_registrar', [], Response::HTTP_SEE_OTHER);
+                    }
+                }
+                if ($naturaleza === 'IMPARTIR_EXISTENTE') $requiredEvidence['autorizacionProgramaOrigen'] = 'Debe adjuntar la autorización de la institución responsable del programa.';
+                if (in_array($naturaleza, ['RED', 'NACIONAL'], true)) $requiredEvidence['convenioColaboracion'] = 'Debe adjuntar el convenio de colaboración o ejecución.';
+                foreach ($requiredEvidence as $field => $message) {
+                    if (!$form[$field]->getData()) {
+                        $this->addFlash('error', $message);
+                        return $this->redirectToRoute('app_solicitud_programa_registrar', $academicDomain === 'grado_cientifico' ? ['ambito' => 'grado_cientifico'] : [], Response::HTTP_SEE_OTHER);
+                    }
+                }
+
+                if (in_array($naturaleza, ['RED', 'NACIONAL'], true)) {
+                    foreach ($form['universidadesRed']->getData() as $institucion) {
+                        $item = new SolicitudProgramaInstitucion();
+                        $item->setSolicitudPrograma($solicitudPrograma);
+                        $item->setInstitucion($institucion);
+                        $solicitudProgramaInstitucionRepository->add($item);
+                    }
+                }
+
+                if (false && $this->getParameter('id_tipo_solicitud_red') == ($post['solicitud_programa']['tipoSolicitud'] ?? null)) {//flujo histórico deshabilitado
                     if (isset($post['solicitud_programa']['universidadesRed']) && count($post['solicitud_programa']['universidadesRed']) > 0) {
                         foreach ($post['solicitud_programa']['universidadesRed'] as $value) {
                             $item = new SolicitudProgramaInstitucion();
@@ -119,7 +167,7 @@ class SolicitudProgramaController extends AbstractController
                         $this->addFlash('error', 'El campo Instituciones que intervienen es obligatorio.');
                         return $this->redirectToRoute('app_solicitud_programa_registrar', $academicDomain === 'grado_cientifico' ? ['ambito' => 'grado_cientifico'] : [], Response::HTTP_SEE_OTHER);
                     }
-                } else if ($this->getParameter('id_tipo_solicitud_propio') == $post['solicitud_programa']['tipoSolicitud']) {//tipo propio
+                } else if (false && $this->getParameter('id_tipo_solicitud_propio') == ($post['solicitud_programa']['tipoSolicitud'] ?? null)) {//flujo histórico deshabilitado
                     if ($this->getParameter('id_tipo_solicitud_clasificacion_exitente') == $post['solicitud_programa']['tipoSolicitudClasificacion']) {//clasificacion es existente
                         $programaExistenteId = $post['solicitud_programa']['nombreExistente'] ?? null;
                         $existente = $programaExistenteId ? $solicitudProgramaRepository->find($programaExistenteId) : null;
@@ -169,6 +217,20 @@ class SolicitudProgramaController extends AbstractController
 
                 $usuario = $this->getUser()?->getUserIdentifier();
                 $workflow->registrarDocumento($solicitudPrograma, 'PROGRAMA', $solicitudPrograma->getDocPrograma(), $usuario);
+                $evidenceMap = [
+                    'dictamenInstitucional' => 'DICTAMEN_INSTITUCIONAL',
+                    'nombramientoComite' => 'NOMBRAMIENTO_COMITE_CLAUSTRO',
+                    'curriculosClaustro' => 'CURRICULOS_CLAUSTRO',
+                    'demandaEspecialidad' => 'DEMANDA_ESPECIALIDAD',
+                    'autorizacionProgramaOrigen' => 'AUTORIZACION_PROGRAMA_ORIGEN',
+                    'convenioColaboracion' => 'CONVENIO_COLABORACION',
+                ];
+                foreach ($evidenceMap as $field => $documentType) {
+                    if (($evidence = $form[$field]->getData()) instanceof \Symfony\Component\HttpFoundation\File\UploadedFile) {
+                        $path = $storage->storeName($evidence, 'uploads/postgrado/solicitud_programa/evidencias');
+                        $workflow->registrarDocumento($solicitudPrograma, $documentType, $path, $usuario);
+                    }
+                }
                 $workflow->registrarEvento($solicitudPrograma, 'REGISTRO', null, $solicitudPrograma->getEstadoPrograma()?->getNombre(), 'Solicitud registrada por la institución.', $usuario);
 
                 $traceService->registrar($this->getParameter('accion_registrar'), $this->getParameter('objeto_solicitud_programa'), null, DoctrineHelper::toArray($solicitudPrograma));
@@ -302,7 +364,7 @@ class SolicitudProgramaController extends AbstractController
      * @return Response
      */
     #[Route('/{id}/detail', name: 'app_solicitud_programa_detail', methods: ['GET', 'POST'])]
-    public function detail(SolicitudPrograma $solicitudPrograma, SolicitudProgramaPresencialidadRepository $solicitudProgramaPresencialidadRepository)
+    public function detail(SolicitudPrograma $solicitudPrograma, SolicitudProgramaPresencialidadRepository $solicitudProgramaPresencialidadRepository, SolicitudProgramaDocumentoRepository $documentoRepository, SolicitudProgramaHistorialRepository $historialRepository)
     {
         $presencialidadesArray = [];
         $presencialidades = $solicitudProgramaPresencialidadRepository->findBy(['solicitudPrograma' => $solicitudPrograma->getId()]);
@@ -312,7 +374,9 @@ class SolicitudProgramaController extends AbstractController
 
         return $this->render('modules/postgrado/solicitud_programa/detail.html.twig', [
             'item' => $solicitudPrograma,
-            'presencialidades' => implode(", ", $presencialidadesArray)
+            'presencialidades' => implode(", ", $presencialidadesArray),
+            'documentos' => $documentoRepository->findBy(['solicitudPrograma' => $solicitudPrograma, 'vigente' => true], ['id' => 'ASC']),
+            'historial' => $historialRepository->findBy(['solicitudPrograma' => $solicitudPrograma], ['id' => 'DESC']),
         ]);
     }
 

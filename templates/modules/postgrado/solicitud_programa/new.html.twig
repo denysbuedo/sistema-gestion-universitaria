@@ -46,8 +46,23 @@
         <!-- /.card-header -->
         {{ form_start(form) }}
         <div class="card-body">
+            <div class="mb-3">
+                <h5 style="color:#1a2e44;font-weight:600"><i class="fas fa-clipboard-list mr-2" style="color:#1769aa"></i>Identificación de la solicitud</h5>
+                <p class="text-muted mb-3" style="font-size:13px">Seleccione el trámite correcto. Los requisitos documentales se ajustan automáticamente.</p>
+            </div>
             <div class="row">
-                <div class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
+                <div class="col-12 col-lg-6 form-group">{{ form_label(form.naturalezaSolicitud) }}{{ form_widget(form.naturalezaSolicitud) }}{{ form_errors(form.naturalezaSolicitud) }}</div>
+                <div id="norm-programa-referencia" class="col-12 col-lg-6 form-group">{{ form_label(form.programaReferencia) }}{{ form_widget(form.programaReferencia) }}{{ form_errors(form.programaReferencia) }}</div>
+                <div class="col-12 form-group">{{ form_label(form.justificacionSolicitud) }}{{ form_widget(form.justificacionSolicitud) }}{{ form_errors(form.justificacionSolicitud) }}</div>
+                <div id="norm-modificacion" class="col-12"><div class="row">
+                    <div class="col-12 col-md-4 form-group">{{ form_label(form.porcentajeModificacion) }}{{ form_widget(form.porcentajeModificacion) }}{{ form_errors(form.porcentajeModificacion) }}</div>
+                    <div class="col-12 col-md-4 form-group pt-md-4">{{ form_widget(form.cambiaDenominacion) }} {{ form_label(form.cambiaDenominacion) }}</div>
+                    <div class="col-12 col-md-4 form-group pt-md-4">{{ form_widget(form.cambiaObjetivos) }} {{ form_label(form.cambiaObjetivos) }}</div>
+                </div></div>
+            </div>
+            <hr>
+            <div class="row">
+                <div id="legacy-tipo-solicitud" style="display:none" class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
                     {{ form_label(form.tipoSolicitud) }}
                     {{ form_widget(form.tipoSolicitud) }}
                     {{ form_errors(form.tipoSolicitud) }}
@@ -124,6 +139,17 @@
                     {{ form_widget(form.cantidadCreditos) }}
                     {{ form_errors(form.cantidadCreditos) }}
                 </div>
+                <div id="norm-organismo-demandante" class="col-12 col-md-6 form-group">{{ form_label(form.organismoDemandante) }}{{ form_widget(form.organismoDemandante) }}{{ form_errors(form.organismoDemandante) }}</div>
+            </div>
+            <h5 style="color:#1a2e44;font-weight:600;margin-top:18px"><i class="fas fa-folder-open mr-2" style="color:#1769aa"></i>Documentación requerida</h5>
+            <p class="text-muted" style="font-size:12px">Solo documentos PDF de hasta 10 MB. Las nuevas versiones sustituyen el documento vigente y conservan el historial.</p>
+            <div class="row">
+                <div class="col-12 col-md-6 form-group">{{ form_label(form.dictamenInstitucional) }}{{ form_widget(form.dictamenInstitucional) }}{{ form_errors(form.dictamenInstitucional) }}</div>
+                <div class="col-12 col-md-6 form-group">{{ form_label(form.nombramientoComite) }}{{ form_widget(form.nombramientoComite) }}{{ form_errors(form.nombramientoComite) }}</div>
+                <div class="col-12 col-md-6 form-group">{{ form_label(form.curriculosClaustro) }}{{ form_widget(form.curriculosClaustro) }}{{ form_errors(form.curriculosClaustro) }}</div>
+                <div id="norm-demanda" class="col-12 col-md-6 form-group">{{ form_label(form.demandaEspecialidad) }}{{ form_widget(form.demandaEspecialidad) }}{{ form_errors(form.demandaEspecialidad) }}</div>
+                <div id="norm-autorizacion" class="col-12 col-md-6 form-group">{{ form_label(form.autorizacionProgramaOrigen) }}{{ form_widget(form.autorizacionProgramaOrigen) }}{{ form_errors(form.autorizacionProgramaOrigen) }}</div>
+                <div id="norm-convenio" class="col-12 col-md-6 form-group">{{ form_label(form.convenioColaboracion) }}{{ form_widget(form.convenioColaboracion) }}{{ form_errors(form.convenioColaboracion) }}</div>
             </div>
             <h6 class="mb-0"><b><p
                             style="font-size: 20px; font-weight: bold; margin-top: 5px;">
@@ -168,6 +194,21 @@
 {% endblock %}
 {% block javascripts %}
     <script>
+        function actualizarSolicitudNormativa() {
+            var naturaleza = $('#solicitud_programa_naturalezaSolicitud').val();
+            var tipoPrograma = $('#solicitud_programa_tipoPrograma option:selected').text().toLowerCase();
+            var usaReferencia = naturaleza === 'IMPARTIR_EXISTENTE' || naturaleza === 'NUEVA_VERSION';
+            $('#norm-programa-referencia').toggle(usaReferencia);
+            $('#norm-modificacion').toggle(naturaleza === 'NUEVA_VERSION');
+            $('#norm-autorizacion').toggle(naturaleza === 'IMPARTIR_EXISTENTE');
+            $('#norm-convenio').toggle(naturaleza === 'RED' || naturaleza === 'NACIONAL');
+            $('#div_universidadesRed').toggle(naturaleza === 'RED' || naturaleza === 'NACIONAL');
+            $('#norm-organismo-demandante,#norm-demanda').toggle(tipoPrograma.indexOf('especialidad') !== -1);
+        }
+        $('#solicitud_programa_naturalezaSolicitud,#solicitud_programa_tipoPrograma').on('change', actualizarSolicitudNormativa);
+        actualizarSolicitudNormativa();
+
+        /* Compatibilidad desactivada: el formulario anterior alteraba los campos normativos.
         $('#div_tipoSolicitudClasificacion').hide();
         $('#div_universidadesRed').hide();
         $('#div_nombreExistente').hide();
@@ -318,5 +359,8 @@
             }
             HoldOn.close()
         });
+        */
+        $('[data-mask]').inputmask();
+        actualizarSolicitudNormativa();
     </script>
 {% endblock %}

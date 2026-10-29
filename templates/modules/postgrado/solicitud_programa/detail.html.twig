@@ -7,6 +7,69 @@
 {{ include('modules/postgrado/solicitud_programa/info_comun.html.twig', { 'solicitudPrograma': item, 'presencialidades':presencialidades }) }}
 
 <div class="card-header">
+    <h3 class="card-title font-weight-bold"><i class="fas fa-clipboard-check mr-2"></i>Trámite de aprobación</h3>
+</div>
+<div class="card">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4 mb-3"><small class="text-muted d-block">Tipo de solicitud</small><strong>{{ item.naturalezaSolicitud|default('LEGADO')|replace({'_':' '}) }}</strong></div>
+            <div class="col-md-8 mb-3"><small class="text-muted d-block">Programa de referencia</small><strong>{{ item.programaReferencia ? item.programaReferencia.nombre : 'No aplica' }}</strong></div>
+            <div class="col-12 mb-2"><small class="text-muted d-block">Justificación</small>{{ item.justificacionSolicitud|default('No registrada') }}</div>
+            {% if item.organismoDemandante %}<div class="col-12"><small class="text-muted d-block">Organismo demandante</small>{{ item.organismoDemandante }}</div>{% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card-header">
+    <h3 class="card-title font-weight-bold"><i class="fas fa-folder-open mr-2"></i>Documentación vigente</h3>
+</div>
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Documento</th><th>Registrado por</th><th class="text-right">Acción</th></tr></thead>
+                <tbody>
+                {% for documento in documentos %}
+                    <tr>
+                        <td>{{ documento.tipo|replace({'_':' '})|title }}</td>
+                        <td>{{ documento.subidoPor|default('Migración histórica') }}</td>
+                        <td class="text-right"><a class="btn btn-sm btn-outline-primary" href="/{{ documento.ruta|trim('/') }}" target="_blank" rel="noopener"><i class="fas fa-file-pdf mr-1"></i>Ver PDF</a></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="3" class="text-center text-muted py-3">No hay documentos registrados.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card-header">
+    <h3 class="card-title font-weight-bold"><i class="fas fa-history mr-2"></i>Historial del expediente</h3>
+</div>
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Fecha</th><th>Acción</th><th>Cambio de estado</th><th>Observación</th></tr></thead>
+                <tbody>
+                {% for evento in historial %}
+                    <tr>
+                        <td>{{ evento.creado ? evento.creado|date('d/m/Y H:i') : '' }}</td>
+                        <td>{{ evento.accion|replace({'_':' '})|title }}</td>
+                        <td>{{ evento.estadoAnterior|default('—') }} → {{ evento.estadoNuevo|default('—') }}</td>
+                        <td>{{ evento.observacion|default('') }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4" class="text-center text-muted py-3">No hay eventos registrados.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card-header">
     <h3 class="card-title font-weight-bold">
         <i class="ion ion-clipboard mr-1"></i>
         Datos del coordinador
