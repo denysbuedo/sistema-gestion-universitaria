@@ -40,7 +40,7 @@ final class Version20261029123000 extends AbstractMigration
             '1011'=>'Servicios domésticos','1012'=>'Peluquería y tratamientos de belleza','1013'=>'Hotelería, restaurantes y servicios de banquetes','1014'=>'Deportes','1015'=>'Viajes, turismo y actividades recreativas','1022'=>'Salud y seguridad en el trabajo','1031'=>'Educación militar y de defensa','1032'=>'Protección de las personas y de la propiedad','1041'=>'Servicios de transporte','1088'=>'Programas interdisciplinarios de servicios',
         ];
         foreach ($campos as $codigo => $nombre) {
-            $codigoSql = str_replace("'", "''", $codigo);
+            $codigoSql = str_pad((string) $codigo, 4, '0', STR_PAD_LEFT);
             $nombreSql = str_replace("'", "''", $nombre);
             $this->addSql("INSERT INTO postgrado.tbn_campo_cine (codigo, nombre, descripcion, activo, creado, actualizado) VALUES ('$codigoSql', '$nombreSql', 'CINE-F 2013', TRUE, NOW(), NOW())");
         }
