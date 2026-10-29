@@ -138,30 +138,11 @@
                 </b></h6>
             <hr style="margin-bottom: 5px;padding-left: 1%">
             <div class="row">
-                <div class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
-                    {{ form_label(form.nombreCoordinador) }}
-                    {{ form_widget(form.nombreCoordinador) }}
-                    {{ form_errors(form.nombreCoordinador) }}
-                </div>
-                <div class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
-                    {{ form_label(form.correoCoordinador) }}
-                    <div class="input-group">
-                        <div class="input-group-prepend">
-                            <span class="input-group-text"><i class="fas fa-envelope"></i></span>
-                        </div>
-                        {{ form_widget(form.correoCoordinador) }}
-                        {{ form_errors(form.correoCoordinador) }}
-                    </div>
-                </div>
-                <div class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
-                    {{ form_label(form.telefonoCoordinador) }}
-                    <div class="input-group">
-                        <div class="input-group-prepend">
-                            <span class="input-group-text"><i class="fas fa-phone"></i></span>
-                        </div>
-                        {{ form_widget(form.telefonoCoordinador) }}
-                        {{ form_errors(form.telefonoCoordinador) }}
-                    </div>
+                <div class="col-12 col-lg-8 form-group">
+                    {{ form_label(form.coordinadorPersona) }}
+                    {{ form_widget(form.coordinadorPersona) }}
+                    <small class="text-muted">El correo y el teléfono se toman de la ficha de la persona seleccionada.</small>
+                    {{ form_errors(form.coordinadorPersona) }}
                 </div>
             </div>
         </div>

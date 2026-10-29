@@ -98,22 +98,24 @@ class SolicitudProgramaController extends AbstractController
         $indexRoute = $academicDomain === 'grado_cientifico' ? 'app_grado_cientifico_solicitud_index' : 'app_solicitud_programa_index';
         try {
             $solicitudPrograma = new SolicitudPrograma();
+            $personaAutenticada = $personaRepository->findOneBy(['usuario' => $this->getUser()->getId()]);
             $form = $this->createForm(SolicitudProgramaType::class, $solicitudPrograma, [
                 'operation' => 'registrar',
                 'academic_domain' => $academicDomain,
                 'can_choose_institution' => $this->isAdministradorPosgrado(),
+                'institution_id' => $this->isAdministradorPosgrado() ? null : $personaAutenticada?->getEntidad()?->getId(),
             ]);
             $form->handleRequest($request);
             $post = $request->request->all();
 
             if ($form->isSubmitted() && $form->isValid()) {
                 if (!$this->isAdministradorPosgrado()) {
-                    $persona = $personaRepository->findOneBy(['usuario' => $this->getUser()->getId()]);
-                    if (!$persona?->getEntidad()) {
+                    if (!$personaAutenticada?->getEntidad()) {
                         throw $this->createAccessDeniedException('El usuario no tiene una universidad asociada.');
                     }
-                    $solicitudPrograma->setUniversidad($persona->getEntidad());
+                    $solicitudPrograma->setUniversidad($personaAutenticada->getEntidad());
                 }
+                $this->sincronizarCoordinador($solicitudPrograma);
                 $solicitudPrograma->setFechaPresentacion(new \DateTimeImmutable());
                 $naturaleza = $solicitudPrograma->getNaturalezaSolicitud();
                 $programaReferencia = $solicitudPrograma->getProgramaReferencia();
@@ -294,6 +296,7 @@ class SolicitudProgramaController extends AbstractController
                 'academic_domain' => $academicDomain,
                 'network_institutions' => $institucionesActuales,
                 'can_choose_institution' => $esAdministrador,
+                'institution_id' => $esAdministrador ? null : $persona?->getEntidad()?->getId(),
             ]);
             $form->handleRequest($request);
             $post = $request->request->all();
@@ -304,6 +307,7 @@ class SolicitudProgramaController extends AbstractController
             }
 
             if ($form->isSubmitted() && $form->isValid()) {
+                $this->sincronizarCoordinador($solicitudPrograma);
                 $institucionIntervienen = $solicitudProgramaInstitucionRepository->findBy(['solicitudPrograma' => $solicitudPrograma->getId()]);
                 if (is_array($institucionIntervienen)) {
                     foreach ($institucionIntervienen as $value) {
@@ -507,7 +511,8 @@ class SolicitudProgramaController extends AbstractController
         try {
             $choices = [
                 'resolucionPrograma' => empty($solicitudPrograma->getResolucionPrograma()) ? 'registrar' : 'modificar',
-                'dictamenFinal' => empty($solicitudPrograma->getDictamenFinal()) ? 'registrar' : 'modificar'
+                'dictamenFinal' => empty($solicitudPrograma->getDictamenFinal()) ? 'registrar' : 'modificar',
+                'completion_mode' => $esCompletarInformacion,
             ];
 
             $form = $this->createForm(AprobarProgramaType::class, $solicitudPrograma, $choices);
@@ -525,10 +530,10 @@ class SolicitudProgramaController extends AbstractController
                     $solicitudPrograma->setFechaAprobacion(\DateTime::createFromFormat('d/m/Y', $fechaAprobacion));
                 }
 
-                if (($file = $form['resolucionPrograma']->getData()) instanceof \Symfony\Component\HttpFoundation\File\UploadedFile) {
+                if (!$esCompletarInformacion && ($file = $form['resolucionPrograma']->getData()) instanceof \Symfony\Component\HttpFoundation\File\UploadedFile) {
                     $solicitudPrograma->setResolucionPrograma($storage->replace($file, 'uploads/postgrado/resolucion_programa', $solicitudPrograma->getResolucionPrograma()));
                 }
-                if (($file = $form['dictamenFinal']->getData()) instanceof \Symfony\Component\HttpFoundation\File\UploadedFile) {
+                if (!$esCompletarInformacion && ($file = $form['dictamenFinal']->getData()) instanceof \Symfony\Component\HttpFoundation\File\UploadedFile) {
                     $solicitudPrograma->setDictamenFinal($storage->replace($file, 'uploads/postgrado/dictamen_final', $solicitudPrograma->getDictamenFinal()));
                 }
 
@@ -539,8 +544,10 @@ class SolicitudProgramaController extends AbstractController
 
                 $solicitudProgramaRepository->edit($solicitudPrograma, true);
                 $usuario = $this->getUser()?->getUserIdentifier();
-                $workflow->registrarDocumento($solicitudPrograma, 'RESOLUCION_MINISTERIAL', $solicitudPrograma->getResolucionPrograma(), $usuario);
-                $workflow->registrarDocumento($solicitudPrograma, 'DICTAMEN_FINAL', $solicitudPrograma->getDictamenFinal(), $usuario);
+                if (!$esCompletarInformacion) {
+                    $workflow->registrarDocumento($solicitudPrograma, 'RESOLUCION_MINISTERIAL', $solicitudPrograma->getResolucionPrograma(), $usuario);
+                    $workflow->registrarDocumento($solicitudPrograma, 'DICTAMEN_FINAL', $solicitudPrograma->getDictamenFinal(), $usuario);
+                }
                 $workflow->registrarEvento($solicitudPrograma, $esCompletarInformacion ? 'ACTUALIZACION_INFORMACION' : 'APROBACION', $estadoAnterior, $solicitudPrograma->getEstadoPrograma()?->getNombre(), $esCompletarInformacion ? 'Información complementaria del programa aprobado actualizada por el MES.' : 'Programa aprobado por el MES.', $usuario);
                 $this->addFlash('success', $esCompletarInformacion ? 'La información complementaria fue actualizada satisfactoriamente.' : 'El programa fue aprobado satisfactoriamente.');
                 return $this->redirectToRoute($esCompletarInformacion ? 'app_posgrado_formacion_academica_index' : 'app_solicitud_programa_index', [], Response::HTTP_SEE_OTHER);
@@ -1004,6 +1011,20 @@ class SolicitudProgramaController extends AbstractController
             }
         }
         return false;
+    }
+
+    private function sincronizarCoordinador(SolicitudPrograma $solicitudPrograma): void
+    {
+        $persona = $solicitudPrograma->getCoordinadorPersona();
+        if (!$persona) {
+            return;
+        }
+        $solicitudPrograma->setNombreCoordinador(trim(implode(' ', array_filter([
+            $persona->getPrimerNombre(), $persona->getSegundoNombre(),
+            $persona->getPrimerApellido(), $persona->getSegundoApellido(),
+        ]))));
+        $solicitudPrograma->setCorreoCoordinador($persona->getEmail() ?: $persona->getUsuario()?->getEmail() ?: 'sin-correo@mes.gob.cu');
+        $solicitudPrograma->setTelefonoCoordinador($persona->getTelefono() ?: $persona->getCelular());
     }
 }
 

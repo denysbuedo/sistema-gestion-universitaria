@@ -41,8 +41,9 @@ class AprobarProgramaType extends AbstractType
             ->add('descripcion', TextareaType::class, [
                 'label' => 'Descripción',
                 'required' => false,
-            ])
-            ->add('resolucionPrograma', FileType::class, [
+            ]);
+        if (!$options['completion_mode']) {
+            $builder->add('resolucionPrograma', FileType::class, [
                 'label' => 'Resolución ministerial firmada (PDF)',
                 'mapped' => false,
                 'required' => $options['resolucionPrograma'] == 'registrar',
@@ -82,6 +83,7 @@ class AprobarProgramaType extends AbstractType
                     'class' => 'date-time-picker'
                 ]
             ]);
+        }
 
     }
 
@@ -91,7 +93,9 @@ class AprobarProgramaType extends AbstractType
             'data_class' => SolicitudPrograma::class,
             'resolucionPrograma' => null,
             'dictamenFinal' => null,
+            'completion_mode' => false,
         ]);
+        $resolver->setAllowedTypes('completion_mode', 'bool');
 
 
     }

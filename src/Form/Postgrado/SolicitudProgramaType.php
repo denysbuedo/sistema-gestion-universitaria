@@ -9,6 +9,7 @@ use App\Entity\Postgrado\PresencialidadPrograma;
 use App\Entity\Postgrado\RamaCiencia;
 use App\Entity\Postgrado\SolicitudPrograma;
 use App\Entity\Postgrado\TipoPrograma;
+use App\Entity\Personal\Persona;
 use App\Repository\Pregrado\OrganismoDemandanteRepository;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -92,25 +93,19 @@ class SolicitudProgramaType extends AbstractType
                     new NotBlank([], 'Este valor no debe estar en blanco.')
                 ]
             ])
-            ->add('nombreCoordinador', TextType::class, [
-                'label' => 'Nombre y apellidos',
-                'constraints' => [
-                    new NotBlank([], 'Este valor no debe estar en blanco.')
-                ]
-            ])
-            ->add('correoCoordinador', EmailType::class, [
-                'label' => 'Correo',
-                'constraints' => [
-                    new NotBlank([], 'Este valor no debe estar en blanco.')
-                ]
-            ])
-            ->add('telefonoCoordinador', TextType::class, [
-                'label' => 'Teléfono',
-                "attr" => [
-                    "data-inputmask" => '"mask": "(99) 9 999-99"',
-                    "data-mask" => ''
-                ],
-                'required' => false
+            ->add('coordinadorPersona', EntityType::class, [
+                'label' => 'Coordinador del programa',
+                'class' => Persona::class,
+                'choice_label' => static fn (Persona $persona) => trim(implode(' ', array_filter([$persona->getPrimerNombre(), $persona->getSegundoNombre(), $persona->getPrimerApellido(), $persona->getSegundoApellido()]))),
+                'query_builder' => function (EntityRepository $er) use ($options) {
+                    $qb = $er->createQueryBuilder('p')->where('p.activo = true')->orderBy('p.primerApellido', 'ASC')->addOrderBy('p.primerNombre', 'ASC');
+                    if ($options['institution_id']) {
+                        $qb->andWhere('p.entidad = :entidad')->setParameter('entidad', $options['institution_id']);
+                    }
+                    return $qb;
+                },
+                'placeholder' => 'Seleccione una persona registrada',
+                'constraints' => [new NotBlank([], 'Debe seleccionar el coordinador del programa.')],
             ])
             ->add('docPrograma', FileType::class, [
                 'label' => 'Adjuntar programa',
@@ -225,11 +220,13 @@ class SolicitudProgramaType extends AbstractType
             'network_institutions' => [],
             'operation' => 'registrar',
             'can_choose_institution' => false,
+            'institution_id' => null,
         ]);
         $resolver->setAllowedValues('academic_domain', ['postgrado', 'grado_cientifico']);
         $resolver->setAllowedTypes('network_institutions', 'array');
         $resolver->setAllowedValues('operation', ['registrar', 'modificar']);
         $resolver->setAllowedTypes('can_choose_institution', 'bool');
+        $resolver->setAllowedTypes('institution_id', ['null', 'int']);
     }
 
     private function evidenceOptions(string $label): array

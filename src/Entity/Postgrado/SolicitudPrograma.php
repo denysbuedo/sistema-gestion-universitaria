@@ -76,6 +76,10 @@ class SolicitudPrograma extends BaseEntity
     #[ORM\Column(type: 'string', nullable: true, length: 255)]
     private ?string $telefonoCoordinador = null;
 
+    #[ORM\ManyToOne(targetEntity: \App\Entity\Personal\Persona::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?\App\Entity\Personal\Persona $coordinadorPersona = null;
+
 
     #[ORM\Column(type: 'string', nullable: true, length: 50)]
     private ?string $codigoPrograma = null;
@@ -195,6 +199,17 @@ class SolicitudPrograma extends BaseEntity
     {
         $this->nombreCoordinador = $nombreCoordinador;
 
+        return $this;
+    }
+
+    public function getCoordinadorPersona(): ?\App\Entity\Personal\Persona
+    {
+        return $this->coordinadorPersona;
+    }
+
+    public function setCoordinadorPersona(?\App\Entity\Personal\Persona $coordinadorPersona): self
+    {
+        $this->coordinadorPersona = $coordinadorPersona;
         return $this;
     }
 

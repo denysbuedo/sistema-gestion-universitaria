@@ -59,7 +59,7 @@
                     {{ form_widget(form.codigoPrograma) }}
                     {{ form_errors(form.codigoPrograma) }}
                 </div>
-                <div class="col-12 col-md-4 form-group">
+                {% if not completion_mode|default(false) %}<div class="col-12 col-md-4 form-group">
                     {{ form_label(form.numeroResolucionMinisterial) }}
                     {{ form_widget(form.numeroResolucionMinisterial) }}
                     {{ form_errors(form.numeroResolucionMinisterial) }}
@@ -119,6 +119,11 @@
                         {{ form_errors(form.fechaAprobacion) }}
                     </div>
                 </div>
+                {% else %}
+                    <div class="col-12">
+                        <div class="alert alert-warning mb-0"><i class="fas fa-lock mr-2"></i>La resolución y el dictamen son evidencias del acto de aprobación y no pueden sustituirse desde esta pantalla. Los documentos heredados pendientes de clasificación se revisarán mediante un proceso de auditoría documental.</div>
+                    </div>
+                {% endif %}
 
             </div>
             <div class="row">
