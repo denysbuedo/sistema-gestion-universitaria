@@ -89,6 +89,12 @@
                     {{ form_widget(form.ramaCiencia) }}
                     {{ form_errors(form.ramaCiencia) }}
                 </div>
+                <div class="col-12 col-md-8 form-group">
+                    {{ form_label(form.campoCine) }}
+                    {{ form_widget(form.campoCine, {'attr': {'class': 'form-control select2'}}) }}
+                    <small class="text-muted">Clasificación internacional del área principal de conocimiento. No sustituye la rama cubana de la ciencia.</small>
+                    {{ form_errors(form.campoCine) }}
+                </div>
                 {#            </div> #}
                 {#            <div class="row"> #}
                 {% if form.universidad is defined %}<div class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">

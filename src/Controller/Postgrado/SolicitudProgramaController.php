@@ -119,6 +119,7 @@ class SolicitudProgramaController extends AbstractController
                     }
                     $solicitudPrograma->setUniversidad($personaAutenticada->getEntidad());
                 }
+                $solicitudPrograma->setNivelCine($this->nivelCine($solicitudPrograma));
                 $this->sincronizarCoordinador($solicitudPrograma);
                 $solicitudPrograma->setFechaPresentacion(new \DateTimeImmutable());
                 $naturaleza = $solicitudPrograma->getNaturalezaSolicitud();
@@ -311,6 +312,7 @@ class SolicitudProgramaController extends AbstractController
             }
 
             if ($form->isSubmitted() && $form->isValid()) {
+                $solicitudPrograma->setNivelCine($this->nivelCine($solicitudPrograma));
                 $this->sincronizarCoordinador($solicitudPrograma);
                 $institucionIntervienen = $solicitudProgramaInstitucionRepository->findBy(['solicitudPrograma' => $solicitudPrograma->getId()]);
                 if (is_array($institucionIntervienen)) {
@@ -627,7 +629,9 @@ class SolicitudProgramaController extends AbstractController
                 }
 
                 $solicitudPrograma->setEstadoPrograma($estadoProgramaRepository->find(7));
+                $solicitudPrograma->setNivelCine($this->nivelCine($solicitudPrograma));
                 if (!$esCompletarInformacion) {
+                    $solicitudPrograma->setCodigoPrograma($solicitudProgramaRepository->generarCodigoNacional($solicitudPrograma));
                     $solicitudPrograma->setFechaDecision(new \DateTimeImmutable());
                 }
 
@@ -1119,6 +1123,11 @@ class SolicitudProgramaController extends AbstractController
     private function nombrePersona(Persona $persona): string
     {
         return trim(implode(' ', array_filter([$persona->getPrimerNombre(), $persona->getSegundoNombre(), $persona->getPrimerApellido(), $persona->getSegundoApellido()])));
+    }
+
+    private function nivelCine(SolicitudPrograma $programa): int
+    {
+        return str_contains(mb_strtolower((string) $programa->getTipoPrograma()?->getNombre()), 'doctor') ? 8 : 7;
     }
 }
 

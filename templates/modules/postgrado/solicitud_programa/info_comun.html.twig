@@ -25,6 +25,16 @@
                 <span class="info-value">{{ solicitudPrograma.ramaCiencia.nombre | default('-') }}</span>
             </div>
             <div class="info-item">
+                <span class="info-label">Clasificación CINE</span>
+                <span class="info-value">Nivel {{ solicitudPrograma.nivelCine | default('-') }} · {{ solicitudPrograma.campoCine.etiqueta | default('Pendiente de clasificar') }}</span>
+            </div>
+            {% if solicitudPrograma.codigoPrograma %}
+            <div class="info-item">
+                <span class="info-label">Código nacional</span>
+                <span class="info-value">{{ solicitudPrograma.codigoPrograma }}</span>
+            </div>
+            {% endif %}
+            <div class="info-item">
                 <span class="info-label">Institución solicitante</span>
                 <span class="info-value">{{ solicitudPrograma.universidad.nombre | default('-') }}</span>
             </div>

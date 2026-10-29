@@ -55,6 +55,13 @@ class SolicitudPrograma extends BaseEntity
     #[ORM\ManyToOne(targetEntity: RamaCiencia::class)]
     private ?RamaCiencia $ramaCiencia;
 
+    #[ORM\JoinColumn(nullable: true, onDelete: 'RESTRICT')]
+    #[ORM\ManyToOne(targetEntity: CampoCine::class)]
+    private ?CampoCine $campoCine = null;
+
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private ?int $nivelCine = null;
+
 
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: ModalidadPrograma::class)]
@@ -160,6 +167,28 @@ class SolicitudPrograma extends BaseEntity
     {
         $this->codigoPrograma = $codigoPrograma;
 
+        return $this;
+    }
+
+    public function getCampoCine(): ?CampoCine
+    {
+        return $this->campoCine;
+    }
+
+    public function setCampoCine(?CampoCine $campoCine): self
+    {
+        $this->campoCine = $campoCine;
+        return $this;
+    }
+
+    public function getNivelCine(): ?int
+    {
+        return $this->nivelCine;
+    }
+
+    public function setNivelCine(?int $nivelCine): self
+    {
+        $this->nivelCine = $nivelCine;
         return $this;
     }
 

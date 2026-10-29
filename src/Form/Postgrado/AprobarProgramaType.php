@@ -7,6 +7,7 @@ use App\Entity\Postgrado\CategoriaCategorizacion;
 use App\Entity\Postgrado\EstadoPrograma;
 use App\Entity\Institucion\NivelAcreditacion;
 use App\Entity\Postgrado\SolicitudPrograma;
+use App\Entity\Postgrado\CampoCine;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -34,9 +35,13 @@ class AprobarProgramaType extends AbstractType
 //                'required' => false,
 //                'constraints' => [new Length(["min" => 4, 'minMessage' => 'El número mínimo de caracteres es {{ limit }}', "max" => 4, 'maxMessage' => 'El número máximo de caracteres es {{ limit }}']), new NotBlank()]
 //            ])
-            ->add('codigoPrograma', TextType::class, [
-                'label' => 'Código',
-                'constraints' => [new Length(["min" => 3, 'minMessage' => 'El número mínimo de caracteres es {{ limit }}', "max" => 12, 'maxMessage' => 'El número máximo de caracteres es {{ limit }}']), new NotBlank()]
+            ->add('campoCine', EntityType::class, [
+                'label' => 'Campo detallado CINE-F 2013',
+                'class' => CampoCine::class,
+                'choice_label' => 'etiqueta',
+                'query_builder' => static fn (EntityRepository $er) => $er->createQueryBuilder('c')->where('c.activo = true')->orderBy('c.codigo', 'ASC'),
+                'placeholder' => 'Seleccione el campo internacional',
+                'constraints' => [new NotBlank()],
             ])
             ->add('descripcion', TextareaType::class, [
                 'label' => 'Descripción',

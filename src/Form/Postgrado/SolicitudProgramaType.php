@@ -7,6 +7,7 @@ use App\Entity\Institucion\Institucion;
 use App\Entity\Postgrado\ModalidadPrograma;
 use App\Entity\Postgrado\PresencialidadPrograma;
 use App\Entity\Postgrado\RamaCiencia;
+use App\Entity\Postgrado\CampoCine;
 use App\Entity\Postgrado\SolicitudPrograma;
 use App\Entity\Postgrado\TipoPrograma;
 use App\Entity\Personal\Persona;
@@ -171,6 +172,14 @@ class SolicitudProgramaType extends AbstractType
                 },
                 'placeholder' => 'Seleccione',
                 'empty_data' => null
+            ])
+            ->add('campoCine', EntityType::class, [
+                'label' => 'Campo detallado CINE-F 2013',
+                'class' => CampoCine::class,
+                'choice_label' => 'etiqueta',
+                'query_builder' => static fn (EntityRepository $er) => $er->createQueryBuilder('c')->where('c.activo = true')->orderBy('c.codigo', 'ASC'),
+                'placeholder' => 'Seleccione el campo internacional',
+                'required' => $options['operation'] === 'registrar',
             ])
             ->add('modalidadPrograma', EntityType::class, [
                 'class' => ModalidadPrograma::class,

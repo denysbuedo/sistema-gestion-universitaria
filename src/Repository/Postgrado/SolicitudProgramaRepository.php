@@ -50,6 +50,23 @@ class SolicitudProgramaRepository extends ServiceEntityRepository
         }
     }
 
+    public function generarCodigoNacional(SolicitudPrograma $programa): string
+    {
+        if ($programa->getCodigoPrograma()) {
+            return $programa->getCodigoPrograma();
+        }
+        $tipo = mb_strtolower((string) $programa->getTipoPrograma()?->getNombre());
+        $prefijo = str_contains($tipo, 'doctor') ? 'DOC' : (str_contains($tipo, 'maestr') ? 'MAE' : 'ESP');
+        $campo = $programa->getCampoCine()?->getCodigo();
+        if (!$campo) {
+            throw new \DomainException('Debe seleccionar el campo detallado CINE-F antes de aprobar el programa.');
+        }
+        $correlativo = (int) $this->getEntityManager()->getConnection()
+            ->fetchOne("SELECT nextval('postgrado.programa_codigo_seq')");
+
+        return sprintf('%s-%s-%06d', $prefijo, $campo, $correlativo);
+    }
+
     public function getSolicitudes(?bool $gradoCientifico = null)
     {
         $qb = $this->createQueryBuilder('qb')
