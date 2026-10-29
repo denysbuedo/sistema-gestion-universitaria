@@ -45,6 +45,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -63,10 +65,11 @@ class SolicitudProgramaController extends AbstractController
     public function index(SolicitudProgramaRepository $solicitudProgramaRepository, PersonaRepository $personaRepository, MiembrosCopepRepository $miembrosCopepRepository)
     {
         $registros = $solicitudProgramaRepository->getSolicitudes(false);
-        $isAdmin = in_array('ROLE_ADMIN', $this->getUser()->getRoles());
+        $isAdmin = $this->isAdministradorPosgrado();
         if (!$isAdmin) {
             $personaAutenticada = $personaRepository->findOneBy(['usuario' => $this->getUser()->getId()]);
-            $miembroCopep = $miembrosCopepRepository->getMiembroCopepDadoIdPersona($personaAutenticada->getId());
+            $registros = array_values(array_filter($registros, static fn (SolicitudPrograma $item) => $personaAutenticada?->getEntidad()?->getId() === $item->getUniversidad()?->getId()));
+            $miembroCopep = $personaAutenticada ? $miembrosCopepRepository->getMiembroCopepDadoIdPersona($personaAutenticada->getId()) : [];
             //si es miembro de la copep activa
             if (!empty($miembroCopep)) {
                 //listar todas las solicitudes donde no ha votado
@@ -77,6 +80,7 @@ class SolicitudProgramaController extends AbstractController
         return $this->render('modules/postgrado/solicitud_programa/index.html.twig', [
             'registros' => $registros,
             'academic_domain' => 'postgrado',
+            'can_administer' => $isAdmin,
         ]);
     }
 
@@ -88,7 +92,7 @@ class SolicitudProgramaController extends AbstractController
      * @return Response
      */
     #[Route('/registrar', name: 'app_solicitud_programa_registrar', methods: ['GET', 'POST'])]
-    public function registrar(Request $request, EntityManagerInterface $entityManager, PresencialidadProgramaRepository $presencialidadProgramaRepository, SolicitudProgramaPresencialidadRepository $solicitudProgramaPresencialidadRepository, SolicitudProgramaInstitucionRepository $solicitudProgramaInstitucionRepository, InstitucionRepository $institucionRepository, TraceService $traceService, SolicitudProgramaRepository $solicitudProgramaRepository, EstadoProgramaRepository $estadoProgramaRepository, UploadedDocumentStorage $storage, PostgradoSolicitudWorkflow $workflow)
+    public function registrar(Request $request, EntityManagerInterface $entityManager, PresencialidadProgramaRepository $presencialidadProgramaRepository, SolicitudProgramaPresencialidadRepository $solicitudProgramaPresencialidadRepository, SolicitudProgramaInstitucionRepository $solicitudProgramaInstitucionRepository, InstitucionRepository $institucionRepository, PersonaRepository $personaRepository, TraceService $traceService, SolicitudProgramaRepository $solicitudProgramaRepository, EstadoProgramaRepository $estadoProgramaRepository, UploadedDocumentStorage $storage, PostgradoSolicitudWorkflow $workflow)
     {
         $academicDomain = $request->query->get('ambito') === 'grado_cientifico' ? 'grado_cientifico' : 'postgrado';
         $indexRoute = $academicDomain === 'grado_cientifico' ? 'app_grado_cientifico_solicitud_index' : 'app_solicitud_programa_index';
@@ -99,6 +103,14 @@ class SolicitudProgramaController extends AbstractController
             $post = $request->request->all();
 
             if ($form->isSubmitted() && $form->isValid()) {
+                if (!$this->isAdministradorPosgrado()) {
+                    $persona = $personaRepository->findOneBy(['usuario' => $this->getUser()->getId()]);
+                    if (!$persona?->getEntidad()) {
+                        throw $this->createAccessDeniedException('El usuario no tiene una universidad asociada.');
+                    }
+                    $solicitudPrograma->setUniversidad($persona->getEntidad());
+                }
+                $solicitudPrograma->setFechaPresentacion(new \DateTimeImmutable());
                 $naturaleza = $solicitudPrograma->getNaturalezaSolicitud();
                 $programaReferencia = $solicitudPrograma->getProgramaReferencia();
                 if (in_array($naturaleza, ['IMPARTIR_EXISTENTE', 'NUEVA_VERSION'], true) && !$programaReferencia) {
@@ -262,11 +274,18 @@ class SolicitudProgramaController extends AbstractController
      * @return Response
      */
     #[Route('/{id}/modificar', name: 'app_solicitud_programa_modificar', methods: ['GET', 'POST'])]
-    public function modificar(Request $request, SolicitudProgramaPresencialidadRepository $solicitudProgramaPresencialidadRepository, PresencialidadProgramaRepository $presencialidadProgramaRepository, EntityManagerInterface $entityManager, SolicitudProgramaInstitucionRepository $solicitudProgramaInstitucionRepository, InstitucionRepository $institucionRepository, TraceService $traceService, SolicitudPrograma $solicitudPrograma, SolicitudProgramaRepository $solicitudProgramaRepository, UploadedDocumentStorage $storage)
+    public function modificar(Request $request, SolicitudProgramaPresencialidadRepository $solicitudProgramaPresencialidadRepository, PresencialidadProgramaRepository $presencialidadProgramaRepository, EntityManagerInterface $entityManager, SolicitudProgramaInstitucionRepository $solicitudProgramaInstitucionRepository, InstitucionRepository $institucionRepository, PersonaRepository $personaRepository, TraceService $traceService, SolicitudPrograma $solicitudPrograma, SolicitudProgramaRepository $solicitudProgramaRepository, UploadedDocumentStorage $storage, PostgradoSolicitudWorkflow $workflow)
     {
+        $esAdministrador = $this->isAdministradorPosgrado();
+        $persona = $personaRepository->findOneBy(['usuario' => $this->getUser()->getId()]);
+        if (!$esAdministrador && ($solicitudPrograma->getUniversidad()?->getId() !== $persona?->getEntidad()?->getId() || $solicitudPrograma->getEstadoPrograma()?->getId() !== 8)) {
+            throw $this->createAccessDeniedException('Solo puede subsanar expedientes devueltos de su universidad.');
+        }
         try {
             $dataAnterior = DoctrineHelper::toArray($solicitudPrograma);
-            $form = $this->createForm(SolicitudProgramaType::class, $solicitudPrograma, ['action' => 'modificar']);
+            $academicDomain = stripos((string) $solicitudPrograma->getTipoPrograma()?->getNombre(), 'doctor') !== false ? 'grado_cientifico' : 'postgrado';
+            $institucionesActuales = array_map(static fn (SolicitudProgramaInstitucion $relacion) => $relacion->getInstitucion(), $solicitudProgramaInstitucionRepository->findBy(['solicitudPrograma' => $solicitudPrograma->getId()]));
+            $form = $this->createForm(SolicitudProgramaType::class, $solicitudPrograma, ['action' => 'modificar', 'academic_domain' => $academicDomain, 'network_institutions' => $institucionesActuales]);
             $form->handleRequest($request);
             $post = $request->request->all();
             $presencialidadesArray = [];
@@ -283,7 +302,16 @@ class SolicitudProgramaController extends AbstractController
                     }
                 }
 
-                if ($this->getParameter('id_tipo_solicitud_red') == $post['solicitud_programa']['tipoSolicitud']) {//tipo red
+                if (in_array($solicitudPrograma->getNaturalezaSolicitud(), ['RED', 'NACIONAL'], true)) {
+                    foreach ($form['universidadesRed']->getData() as $institucion) {
+                        $item = new SolicitudProgramaInstitucion();
+                        $item->setSolicitudPrograma($solicitudPrograma);
+                        $item->setInstitucion($institucion);
+                        $solicitudProgramaInstitucionRepository->add($item);
+                    }
+                }
+
+                if (false && $this->getParameter('id_tipo_solicitud_red') == ($post['solicitud_programa']['tipoSolicitud'] ?? null)) {//flujo histórico deshabilitado
                     if (isset($post['solicitud_programa']['universidadesRed']) && count($post['solicitud_programa']['universidadesRed']) > 0) {
 
                         foreach ($post['solicitud_programa']['universidadesRed'] as $value) {
@@ -296,7 +324,7 @@ class SolicitudProgramaController extends AbstractController
                         $this->addFlash('error', 'El campo Instituciones que intervienen es obligatorio.');
                         return $this->redirectToRoute('app_solicitud_programa_registrar', [], Response::HTTP_SEE_OTHER);
                     }
-                } else if ($this->getParameter('id_tipo_solicitud_propio') == $post['solicitud_programa']['tipoSolicitud']) {//tipo propio
+                } else if (false && $this->getParameter('id_tipo_solicitud_propio') == ($post['solicitud_programa']['tipoSolicitud'] ?? null)) {//flujo histórico deshabilitado
                     if ($this->getParameter('id_tipo_solicitud_clasificacion_exitente') == $post['solicitud_programa']['tipoSolicitudClasificacion']) {//clasificacion es existente
                         if (!empty($post['solicitud_programa']['originalDe'])) {
                             $item = new SolicitudProgramaInstitucion();
@@ -328,7 +356,20 @@ class SolicitudProgramaController extends AbstractController
                 }
 
 
+                $estadoAnterior = $solicitudPrograma->getEstadoPrograma()?->getNombre();
+                if (!$esAdministrador && $solicitudPrograma->getEstadoPrograma()?->getId() === 8) {
+                    $solicitudPrograma->setEstadoPrograma($entityManager->getReference(\App\Entity\Postgrado\EstadoPrograma::class, 1));
+                    $solicitudPrograma->setFechaPresentacion(new \DateTimeImmutable());
+                }
                 $solicitudProgramaRepository->edit($solicitudPrograma, true);
+                $usuario = $this->getUser()?->getUserIdentifier();
+                $workflow->registrarDocumento($solicitudPrograma, 'PROGRAMA', $solicitudPrograma->getDocPrograma(), $usuario);
+                foreach (['dictamenInstitucional' => 'DICTAMEN_INSTITUCIONAL', 'nombramientoComite' => 'NOMBRAMIENTO_COMITE_CLAUSTRO', 'curriculosClaustro' => 'CURRICULOS_CLAUSTRO', 'demandaEspecialidad' => 'DEMANDA_ESPECIALIDAD', 'autorizacionProgramaOrigen' => 'AUTORIZACION_PROGRAMA_ORIGEN', 'convenioColaboracion' => 'CONVENIO_COLABORACION'] as $field => $tipoDocumento) {
+                    if (($evidence = $form[$field]->getData()) instanceof \Symfony\Component\HttpFoundation\File\UploadedFile) {
+                        $workflow->registrarDocumento($solicitudPrograma, $tipoDocumento, $storage->storeName($evidence, 'uploads/postgrado/solicitud_programa/evidencias'), $usuario);
+                    }
+                }
+                $workflow->registrarEvento($solicitudPrograma, $estadoAnterior !== $solicitudPrograma->getEstadoPrograma()?->getNombre() ? 'SUBSANACION_ENVIADA' : 'MODIFICACION', $estadoAnterior, $solicitudPrograma->getEstadoPrograma()?->getNombre(), $estadoAnterior !== $solicitudPrograma->getEstadoPrograma()?->getNombre() ? 'Expediente corregido y reenviado a la DEP.' : 'Datos del expediente actualizados.', $usuario);
                 $traceService->registrar($this->getParameter('accion_modificar'), $this->getParameter('objeto_solicitud_programa'), $dataAnterior, DoctrineHelper::toArray($solicitudPrograma));
 
 
@@ -342,9 +383,11 @@ class SolicitudProgramaController extends AbstractController
                     $arr[] = $value->getInstitucion()->getId();
                 }
             }
-            return $this->render('modules/postgrado/solicitud_programa/edit.html.twig', [
+            return $this->render('modules/postgrado/solicitud_programa/new.html.twig', [
                 'form' => $form->createView(),
                 'solicitudPrograma' => $solicitudPrograma,
+                'editing' => true,
+                'academic_domain' => $academicDomain,
                 'presencialidades' => json_encode($presencialidadesArray),
                 'institucionIntervienen' => json_encode($arr),
                 'id_tipo_solicitud_red' => $this->getParameter('id_tipo_solicitud_red'),
@@ -356,6 +399,30 @@ class SolicitudProgramaController extends AbstractController
             $this->addFlash('error', $exception->getMessage());
             return $this->redirectToRoute('app_solicitud_programa_index', ['id' => $solicitudPrograma->getId()], Response::HTTP_SEE_OTHER);
         }
+    }
+
+    #[Route('/{id}/solicitar-subsanacion', name: 'app_solicitud_programa_subsanar', methods: ['GET', 'POST'])]
+    public function solicitarSubsanacion(Request $request, SolicitudPrograma $solicitudPrograma, EstadoProgramaRepository $estadoProgramaRepository, SolicitudProgramaRepository $solicitudProgramaRepository, PostgradoSolicitudWorkflow $workflow): Response
+    {
+        if (!$this->isAdministradorPosgrado()) {
+            throw $this->createAccessDeniedException('La revisión DEP corresponde al administrador de Posgrado.');
+        }
+        if (!in_array($solicitudPrograma->getEstadoPrograma()?->getId(), [1, 2, 3], true)) {
+            throw $this->createNotFoundException('El expediente ya superó la etapa de revisión técnica.');
+        }
+        $form = $this->createFormBuilder()
+            ->add('observacion', TextareaType::class, ['label' => 'Correcciones requeridas', 'attr' => ['rows' => 6], 'constraints' => [new NotBlank()]])
+            ->getForm();
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $estadoAnterior = $solicitudPrograma->getEstadoPrograma()?->getNombre();
+            $solicitudPrograma->setEstadoPrograma($estadoProgramaRepository->find(8));
+            $solicitudProgramaRepository->edit($solicitudPrograma, true);
+            $workflow->registrarEvento($solicitudPrograma, 'SUBSANACION_REQUERIDA', $estadoAnterior, $solicitudPrograma->getEstadoPrograma()?->getNombre(), $form->get('observacion')->getData(), $this->getUser()?->getUserIdentifier());
+            $this->addFlash('success', 'El expediente fue devuelto a la universidad para subsanación.');
+            return $this->redirectToRoute('app_solicitud_programa_index');
+        }
+        return $this->render('modules/postgrado/solicitud_programa/subsanacion.html.twig', ['form' => $form->createView(), 'solicitudPrograma' => $solicitudPrograma]);
     }
 
 
@@ -387,8 +454,13 @@ class SolicitudProgramaController extends AbstractController
      * @return Response
      */
     #[Route('/{id}/eliminar', name: 'app_solicitud_programa_eliminar', methods: ['GET'])]
-    public function eliminar(SolicitudPrograma $solicitudPrograma, SolicitudProgramaRepository $solicitudProgramaRepository, TraceService $traceService)
+    public function eliminar(SolicitudPrograma $solicitudPrograma, SolicitudProgramaRepository $solicitudProgramaRepository, PersonaRepository $personaRepository, TraceService $traceService)
     {
+        $persona = $personaRepository->findOneBy(['usuario' => $this->getUser()->getId()]);
+        if (!in_array($solicitudPrograma->getEstadoPrograma()?->getId(), [1, 8], true)
+            || (!$this->isAdministradorPosgrado() && $solicitudPrograma->getUniversidad()?->getId() !== $persona?->getEntidad()?->getId())) {
+            throw $this->createAccessDeniedException('El expediente ya fue incorporado al proceso y no puede eliminarse.');
+        }
         try {
             if ($solicitudProgramaRepository->find($solicitudPrograma) instanceof SolicitudPrograma) {
                 $solicitudProgramaRepository->remove($solicitudPrograma, true);
@@ -415,6 +487,9 @@ class SolicitudProgramaController extends AbstractController
     #[Route('/{id}/aprobar', name: 'app_solicitud_programa_aprobar', methods: ['GET', 'POST'])]
     public function aprobar(Request $request, SolicitudProgramaPresencialidadRepository $solicitudProgramaPresencialidadRepository, EstadoProgramaRepository $estadoProgramaRepository, SolicitudPrograma $solicitudPrograma, SolicitudProgramaRepository $solicitudProgramaRepository, UploadedDocumentStorage $storage, PostgradoSolicitudWorkflow $workflow)
     {
+        if (!$this->isAdministradorPosgrado() || $solicitudPrograma->getEstadoPrograma()?->getId() !== 5) {
+            throw $this->createAccessDeniedException('La resolución ministerial solo puede registrarse después del dictamen favorable de la COPEP.');
+        }
         try {
             $choices = [
                 'resolucionPrograma' => empty($solicitudPrograma->getResolucionPrograma()) ? 'registrar' : 'modificar',
@@ -444,6 +519,7 @@ class SolicitudProgramaController extends AbstractController
                 }
 
                 $solicitudPrograma->setEstadoPrograma($estadoProgramaRepository->find(7));
+                $solicitudPrograma->setFechaDecision(new \DateTimeImmutable());
 
                 $solicitudProgramaRepository->edit($solicitudPrograma, true);
                 $usuario = $this->getUser()?->getUserIdentifier();
@@ -484,6 +560,9 @@ class SolicitudProgramaController extends AbstractController
     #[Route('/{id}/no-aprobar', name: 'app_solicitud_programa_no_aprobar', methods: ['GET', 'POST'])]
     public function noAprobar(Request $request, SolicitudProgramaPresencialidadRepository $solicitudProgramaPresencialidadRepository, EstadoProgramaRepository $estadoProgramaRepository, SolicitudPrograma $solicitudPrograma, SolicitudProgramaRepository $solicitudProgramaRepository, UploadedDocumentStorage $storage, PostgradoSolicitudWorkflow $workflow)
     {
+        if (!$this->isAdministradorPosgrado() || $solicitudPrograma->getEstadoPrograma()?->getId() !== 6) {
+            throw $this->createAccessDeniedException('Solo el administrador de Posgrado puede formalizar el dictamen no favorable de la COPEP.');
+        }
         try {
             $form = $this->createForm(NoAprobarProgramaType::class, $solicitudPrograma);
             $form->handleRequest($request);
@@ -494,7 +573,8 @@ class SolicitudProgramaController extends AbstractController
                     $solicitudPrograma->setDictamenFinal($storage->replace($file, 'uploads/postgrado/dictamen_final', $solicitudPrograma->getDictamenFinal()));
                 }
 
-                $solicitudPrograma->setEstadoPrograma($estadoProgramaRepository->find(5));
+                $solicitudPrograma->setEstadoPrograma($estadoProgramaRepository->find(6));
+                $solicitudPrograma->setFechaDecision(new \DateTimeImmutable());
 
                 $solicitudProgramaRepository->edit($solicitudPrograma, true);
                 $usuario = $this->getUser()?->getUserIdentifier();
@@ -532,13 +612,17 @@ class SolicitudProgramaController extends AbstractController
      * @return Response
      */
     #[Route('/{id}/{tipo}/asignar_comision', name: 'app_solicitud_programa_asignar_comision', methods: ['GET', 'POST'], defaults: ['tipo' => 1])]
-    public function asignarComision(Request $request, MiembrosComisionRepository $miembrosComisionRepository, NotificacionesUsuarioRepository $notificacionesUsuarioRepository, SolicitudProgramaRepository $solicitudProgramaRepository, EstadoProgramaRepository $estadoProgramaRepository, SolicitudPrograma $solicitudPrograma, ComisionRepository $comisionRepository, SolicitudProgramaComisionRepository $solicitudProgramaComisionRepository, SolicitudProgramaPresencialidadRepository $solicitudProgramaPresencialidadRepository, $tipo = '1')
+    public function asignarComision(Request $request, MiembrosComisionRepository $miembrosComisionRepository, NotificacionesUsuarioRepository $notificacionesUsuarioRepository, SolicitudProgramaRepository $solicitudProgramaRepository, EstadoProgramaRepository $estadoProgramaRepository, SolicitudPrograma $solicitudPrograma, ComisionRepository $comisionRepository, SolicitudProgramaComisionRepository $solicitudProgramaComisionRepository, SolicitudProgramaPresencialidadRepository $solicitudProgramaPresencialidadRepository, PostgradoSolicitudWorkflow $workflow, $tipo = '1')
     {
+        if (!$this->isAdministradorPosgrado()) {
+            throw $this->createAccessDeniedException('La asignación de la evaluación técnica corresponde a la DEP.');
+        }
         try {
             $form = $this->createForm(ComisionProgramaType::class, null, ['idTipoComision' => $tipo]);
 
             $form->handleRequest($request);
             if ($form->isSubmitted() && $form->isValid()) {
+                $estadoAnterior = $solicitudPrograma->getEstadoPrograma()?->getNombre();
                 $comisiones = $solicitudProgramaComisionRepository->findBy(['solicitudPrograma' => $solicitudPrograma->getId()]);
                 if (is_array($comisiones) && count($comisiones) > 0) {
                     foreach ($comisiones as $values) {
@@ -573,6 +657,7 @@ class SolicitudProgramaController extends AbstractController
                 }
 
                 $solicitudProgramaRepository->edit($solicitudPrograma, true);
+                $workflow->registrarEvento($solicitudPrograma, 'REVISION_DEP_INICIADA', $estadoAnterior, $solicitudPrograma->getEstadoPrograma()?->getNombre(), 'La DEP asignó la evaluación técnica del expediente.', $this->getUser()?->getUserIdentifier());
 
                 $this->addFlash('success', 'El elemento ha sido actualizado satisfactoriamente.');
                 return $this->redirectToRoute('app_solicitud_programa_index', [], Response::HTTP_SEE_OTHER);
@@ -731,13 +816,17 @@ class SolicitudProgramaController extends AbstractController
      * @return Response
      */
     #[Route('/{id}/revisar_dictamenes', name: 'app_solicitud_programa_revisar_dictamenes', methods: ['GET', 'POST'])]
-    public function revisionDictamen(Request $request, SolicitudProgramaPresencialidadRepository $solicitudProgramaPresencialidadRepository, SolicitudProgramaDictamenRepository $solicitudProgramaDictamenRepository, EstadoProgramaRepository $estadoProgramaRepository, SolicitudProgramaRepository $solicitudProgramaRepository, NotificacionesUsuarioRepository $notificacionesUsuarioRepository, SolicitudPrograma $solicitudPrograma, MiembrosCopepRepository $miembrosCopepRepository, UploadedDocumentStorage $storage)
+    public function revisionDictamen(Request $request, SolicitudProgramaPresencialidadRepository $solicitudProgramaPresencialidadRepository, SolicitudProgramaDictamenRepository $solicitudProgramaDictamenRepository, EstadoProgramaRepository $estadoProgramaRepository, SolicitudProgramaRepository $solicitudProgramaRepository, NotificacionesUsuarioRepository $notificacionesUsuarioRepository, SolicitudPrograma $solicitudPrograma, MiembrosCopepRepository $miembrosCopepRepository, UploadedDocumentStorage $storage, PostgradoSolicitudWorkflow $workflow)
     {
+        if (!$this->isAdministradorPosgrado()) {
+            throw $this->createAccessDeniedException('La elevación a la COPEP corresponde a la administración de Posgrado.');
+        }
         try {
             $form = $this->createForm(RevisionDictamenType::class, $solicitudPrograma);
             $form->handleRequest($request);
 
             if ($form->isSubmitted() && $form->isValid()) {
+                $estadoAnterior = $solicitudPrograma->getEstadoPrograma()?->getNombre();
                 if (($file = $form['dictamenGeneral']->getData()) instanceof \Symfony\Component\HttpFoundation\File\UploadedFile) {
                     $solicitudPrograma->setDictamenFinal($storage->replace($file, 'uploads/postgrado/solicitud_programa/dictamen_general', $solicitudPrograma->getDictamenFinal()));
                 }
@@ -755,6 +844,8 @@ class SolicitudProgramaController extends AbstractController
 
                 $solicitudPrograma->setEstadoPrograma($estadoProgramaRepository->find(4));//Revisado
                 $solicitudProgramaRepository->edit($solicitudPrograma, true);
+                $workflow->registrarDocumento($solicitudPrograma, 'DICTAMEN_TECNICO_DEP', $solicitudPrograma->getDictamenFinal(), $this->getUser()?->getUserIdentifier());
+                $workflow->registrarEvento($solicitudPrograma, 'ELEVACION_COPEP', $estadoAnterior, $solicitudPrograma->getEstadoPrograma()?->getNombre(), 'La DEP concluyó la revisión y elevó el expediente a la COPEP.', $this->getUser()?->getUserIdentifier());
 
                 $this->addFlash('success', 'El elemento ha sido creado satisfactoriamente.');
                 return $this->redirectToRoute('app_solicitud_programa_index', [], Response::HTTP_SEE_OTHER);
@@ -815,21 +906,30 @@ class SolicitudProgramaController extends AbstractController
      * @return Response
      */
     #[Route('/votar', name: 'app_solicitud_programa_votacion_guardar', methods: ['GET', 'POST'])]
-    public function votar(Request $request, EstadoProgramaRepository $estadoProgramaRepository, SolicitudProgramaVotacionRepository $solicitudProgramaVotacionRepository, SolicitudProgramaRepository $solicitudProgramaRepository, MiembrosCopepRepository $miembrosCopepRepository)
+    public function votar(Request $request, EstadoProgramaRepository $estadoProgramaRepository, SolicitudProgramaVotacionRepository $solicitudProgramaVotacionRepository, SolicitudProgramaRepository $solicitudProgramaRepository, MiembrosCopepRepository $miembrosCopepRepository, PersonaRepository $personaRepository, PostgradoSolicitudWorkflow $workflow)
     {
         try {
             $allPost = $request->request->all();
-            $existe = $solicitudProgramaVotacionRepository->findBy(['miembrosCopep' => $allPost['miembroCopep'], 'solicitudPrograma' => $allPost['solicitudPrograma']]);
+            $persona = $personaRepository->findOneBy(['usuario' => $this->getUser()->getId()]);
+            $miembroCopepId = $persona ? $miembrosCopepRepository->getMiembroCopepDadoIdPersona($persona->getId()) : null;
+            if (!$miembroCopepId) {
+                return $this->json(['error' => 'El usuario no integra la COPEP activa.'], Response::HTTP_FORBIDDEN);
+            }
+            $existe = $solicitudProgramaVotacionRepository->findBy(['miembrosCopep' => $miembroCopepId, 'solicitudPrograma' => $allPost['solicitudPrograma']]);
 
             if (isset($existe[0])) {
                 $solicitudProgramaVotacionRepository->remove($existe[0], true);
             }
 
             $solicitudProgramaEntidad = $solicitudProgramaRepository->find($allPost['solicitudPrograma']);
+            if (!$solicitudProgramaEntidad || $solicitudProgramaEntidad->getEstadoPrograma()?->getId() !== 4) {
+                return $this->json(['error' => 'El expediente no está pendiente de decisión de la COPEP.'], Response::HTTP_CONFLICT);
+            }
+            $estadoAnterior = $solicitudProgramaEntidad->getEstadoPrograma()?->getNombre();
             $nuevo = new SolicitudProgramaVotacion();
             $nuevo->setSolicitudPrograma($solicitudProgramaEntidad);
             $nuevo->setVoto(boolval($allPost['voto']));
-            $nuevo->setMiembrosCopep($miembrosCopepRepository->find($allPost['miembroCopep']));
+            $nuevo->setMiembrosCopep($miembrosCopepRepository->find($miembroCopepId));
             $solicitudProgramaVotacionRepository->add($nuevo, true);
 
 
@@ -838,13 +938,15 @@ class SolicitudProgramaController extends AbstractController
             $cantidadVotosNo = count($solicitudProgramaVotacionRepository->findBy(['solicitudPrograma' => $allPost['solicitudPrograma'], 'voto' => false]));
 
 
-            if (($cantidadVotosSi > ($cantidadMiembrosCopep / 2) + 1) || $cantidadVotosSi == $cantidadMiembrosCopep) {
+            if ($cantidadVotosSi > ($cantidadMiembrosCopep / 2)) {
                 $solicitudProgramaEntidad->setEstadoPrograma($estadoProgramaRepository->find(5));// 'Pendiente de aprobación'
                 $solicitudProgramaRepository->edit($solicitudProgramaEntidad, true);
+                $workflow->registrarEvento($solicitudProgramaEntidad, 'DICTAMEN_FAVORABLE_COPEP', $estadoAnterior, $solicitudProgramaEntidad->getEstadoPrograma()?->getNombre(), 'La COPEP emitió dictamen favorable. Pendiente de resolución ministerial.', $this->getUser()?->getUserIdentifier());
 
-            } else if (($cantidadVotosNo > ($cantidadMiembrosCopep / 2) + 1) || $cantidadVotosNo == $cantidadMiembrosCopep) {
+            } else if ($cantidadVotosNo > ($cantidadMiembrosCopep / 2)) {
                 $solicitudProgramaEntidad->setEstadoPrograma($estadoProgramaRepository->find(6));// 'Rechazado'
                 $solicitudProgramaRepository->edit($solicitudProgramaEntidad, true);
+                $workflow->registrarEvento($solicitudProgramaEntidad, 'DICTAMEN_NO_FAVORABLE_COPEP', $estadoAnterior, $solicitudProgramaEntidad->getEstadoPrograma()?->getNombre(), 'La COPEP emitió dictamen no favorable.', $this->getUser()?->getUserIdentifier());
             }
 
 
@@ -872,6 +974,19 @@ class SolicitudProgramaController extends AbstractController
         } catch (\Exception $exception) {
             return $this->json(true);
         }
+    }
+
+    private function isAdministradorPosgrado(): bool
+    {
+        if (in_array('ROLE_ADMIN', $this->getUser()?->getRoles() ?? [], true)) {
+            return true;
+        }
+        foreach ($this->getUser()?->getUserRoles() ?? [] as $rol) {
+            if (in_array($rol->getRoleKey(), ['ROL_POSGRADO', 'ROL_GRADO_CIENTIFICO'], true)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
 

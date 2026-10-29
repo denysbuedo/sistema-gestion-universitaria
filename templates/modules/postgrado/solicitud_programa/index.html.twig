@@ -45,6 +45,9 @@
         </div>
     </div>
     <div class="card-body px-4">
+        <div class="mb-3 px-3 py-2" style="background:#f6f9fb;border:1px solid #dce4ea;border-radius:5px;color:#526675;font-size:12px">
+            <strong>Flujo:</strong> Universidad registra → revisión y evaluación técnica DEP → decisión COPEP → resolución ministerial. Los expedientes devueltos quedan en <em>Subsanación requerida</em> hasta que la universidad los corrija y reenvíe.
+        </div>
         <div class="pg-request-filters td-list-filters" aria-label="Filtros de solicitudes">
             <div><label for="pg-filter-type">Tipo de programa</label><select id="pg-filter-type" class="no-select2 pg-exact-filter" data-column="2"><option value="">Todos los tipos</option></select></div>
             <div><label for="pg-filter-institution">Institución solicitante</label><select id="pg-filter-institution" class="no-select2 pg-exact-filter" data-column="4"><option value="">Todas las instituciones</option></select></div>
@@ -92,16 +95,21 @@
                                         <i class="fa fa-address-book fa-fw mr-2 text-info"></i> Asignar comisión coordinadora
                                     </a>
                                 {% endif %}
-                                {% if item.estadoPrograma.id is defined and item.estadoPrograma.id != 4 and item.estadoPrograma.id != 5 and item.estadoPrograma.id != 7 %}
+                                {% if item.estadoPrograma.id is defined and ((can_administer|default(false) and item.estadoPrograma.id in [1,2,3,8]) or (not can_administer|default(false) and item.estadoPrograma.id == 8)) %}
                                     <a class="dropdown-item" style="padding:8px 16px;"
                                        href="{{ path('app_solicitud_programa_modificar', {'id': item.id}) }}">
-                                        <i class="fa fa-edit fa-fw mr-2 text-warning"></i> Modificar
+                                        <i class="fa fa-edit fa-fw mr-2 text-warning"></i> {{ item.estadoPrograma.id == 8 ? 'Corregir y reenviar' : 'Modificar expediente' }}
                                     </a>
                                 {% endif %}
-                                {% if item.estadoPrograma.id is defined and item.estadoPrograma.id == 1 %}
+                                {% if can_administer|default(false) and item.estadoPrograma.id is defined and item.estadoPrograma.id == 1 %}
                                     <a class="dropdown-item" style="padding:8px 16px;"
                                        href="{{ path('app_solicitud_programa_asignar_comision', {'id': item.id}) }}">
-                                        <i class="fa fa-address-card fa-fw mr-2 text-secondary"></i> Asignar comisión
+                                        <i class="fa fa-search fa-fw mr-2 text-secondary"></i> Iniciar revisión DEP
+                                    </a>
+                                {% endif %}
+                                {% if can_administer|default(false) and item.estadoPrograma.id is defined and item.estadoPrograma.id in [1,2,3] %}
+                                    <a class="dropdown-item" style="padding:8px 16px;" href="{{ path('app_solicitud_programa_subsanar', {'id': item.id}) }}">
+                                        <i class="fa fa-undo-alt fa-fw mr-2 text-warning"></i> Solicitar subsanación
                                     </a>
                                 {% endif %}
                                 {% if item.estadoPrograma.id is defined and item.estadoPrograma.id == 2 %}
@@ -122,23 +130,24 @@
                                         <i class="fa fa-hand-pointer fa-fw mr-2 text-success"></i> Votar
                                     </a>
                                 {% endif %}
-                                {% if item.estadoPrograma.id is defined and item.estadoPrograma.id == 5 %}
+                                {% if can_administer|default(false) and item.estadoPrograma.id is defined and item.estadoPrograma.id == 5 %}
                                     <a class="dropdown-item" style="padding:8px 16px;"
                                        href="{{ path('app_solicitud_programa_aprobar', {'id': item.id}) }}">
-                                        <i class="fa fa-check fa-fw mr-2 text-success"></i> Aprobar
+                                        <i class="fa fa-file-signature fa-fw mr-2 text-success"></i> Registrar resolución ministerial
                                     </a>
                                 {% endif %}
-                                {% if item.estadoPrograma.id is defined and item.estadoPrograma.id == 6 %}
+                                {% if can_administer|default(false) and item.estadoPrograma.id is defined and item.estadoPrograma.id == 6 %}
                                     <a class="dropdown-item" style="padding:8px 16px;"
                                        href="{{ path('app_solicitud_programa_no_aprobar', {'id': item.id}) }}">
                                         <i class="fa fa-times fa-fw mr-2 text-danger"></i> Rechazar
                                     </a>
                                 {% endif %}
-                                <div class="dropdown-divider my-1"></div>
-                                <button class="dropdown-item elementRemove text-danger" style="padding:8px 16px;"
-                                        data-url="{{ path('app_solicitud_programa_eliminar', {'id': item.id}) }}">
-                                    <i class="fa fa-trash fa-fw mr-2"></i> Eliminar
-                                </button>
+                                {% if item.estadoPrograma.id is defined and item.estadoPrograma.id in [1,8] %}
+                                    <div class="dropdown-divider my-1"></div>
+                                    <button class="dropdown-item elementRemove text-danger" style="padding:8px 16px;" data-url="{{ path('app_solicitud_programa_eliminar', {'id': item.id}) }}">
+                                        <i class="fa fa-trash fa-fw mr-2"></i> Eliminar borrador
+                                    </button>
+                                {% endif %}
                             </div>
                         </div>
                     </td>

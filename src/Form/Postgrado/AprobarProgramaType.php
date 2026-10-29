@@ -11,12 +11,14 @@ use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\File;
 
 class AprobarProgramaType extends AbstractType
 {
@@ -41,14 +43,25 @@ class AprobarProgramaType extends AbstractType
                 'required' => false,
             ])
             ->add('resolucionPrograma', FileType::class, [
-                'label' => 'Resolución del programa',
+                'label' => 'Resolución ministerial firmada (PDF)',
                 'mapped' => false,
                 'required' => $options['resolucionPrograma'] == 'registrar',
+                'constraints' => [new File(maxSize: '10M', mimeTypes: ['application/pdf'], mimeTypesMessage: 'Solo se permiten documentos PDF.')],
             ])
             ->add('dictamenFinal', FileType::class, [
                 'label' => 'Dictamen',
                 'mapped' => false,
                 'required' => $options['dictamenFinal'] == 'registrar',
+                'constraints' => [new File(maxSize: '10M', mimeTypes: ['application/pdf'], mimeTypesMessage: 'Solo se permiten documentos PDF.')],
+            ])
+            ->add('numeroResolucionMinisterial', TextType::class, [
+                'label' => 'Número de la resolución ministerial',
+                'constraints' => [new NotBlank()],
+            ])
+            ->add('fechaResolucionMinisterial', DateType::class, [
+                'label' => 'Fecha de la resolución ministerial',
+                'widget' => 'single_text',
+                'constraints' => [new NotBlank()],
             ])
 //            ->add('categoriaAcreditacion', EntityType::class, [
 //                'label' => 'Categoría de acreditación',

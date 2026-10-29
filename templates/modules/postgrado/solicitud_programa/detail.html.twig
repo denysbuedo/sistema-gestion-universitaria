@@ -16,6 +16,11 @@
             <div class="col-md-8 mb-3"><small class="text-muted d-block">Programa de referencia</small><strong>{{ item.programaReferencia ? item.programaReferencia.nombre : 'No aplica' }}</strong></div>
             <div class="col-12 mb-2"><small class="text-muted d-block">Justificación</small>{{ item.justificacionSolicitud|default('No registrada') }}</div>
             {% if item.organismoDemandante %}<div class="col-12"><small class="text-muted d-block">Organismo demandante</small>{{ item.organismoDemandante }}</div>{% endif %}
+            {% if item.numeroResolucionMinisterial %}
+                <div class="col-md-4 mt-3"><small class="text-muted d-block">Resolución ministerial</small><strong>{{ item.numeroResolucionMinisterial }}</strong></div>
+                <div class="col-md-4 mt-3"><small class="text-muted d-block">Fecha de la resolución</small><strong>{{ item.fechaResolucionMinisterial ? item.fechaResolucionMinisterial|date('d/m/Y') : '—' }}</strong></div>
+                <div class="col-md-4 mt-3"><small class="text-muted d-block">Fecha de decisión</small><strong>{{ item.fechaDecision ? item.fechaDecision|date('d/m/Y H:i') : '—' }}</strong></div>
+            {% endif %}
         </div>
     </div>
 </div>

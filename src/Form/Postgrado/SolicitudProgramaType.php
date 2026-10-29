@@ -132,6 +132,7 @@ class SolicitudProgramaType extends AbstractType
                 'placeholder' => 'Seleccione',
                 'empty_data' => null,
                 'mapped' => false,
+                'data' => $options['network_institutions'],
                 'multiple' => true,
                 'required' => false
             ])
@@ -254,8 +255,10 @@ class SolicitudProgramaType extends AbstractType
         $resolver->setDefaults([
             'data_class' => SolicitudPrograma::class,
             'academic_domain' => 'postgrado',
+            'network_institutions' => [],
         ]);
         $resolver->setAllowedValues('academic_domain', ['postgrado', 'grado_cientifico']);
+        $resolver->setAllowedTypes('network_institutions', 'array');
     }
 
     private function evidenceOptions(string $label): array

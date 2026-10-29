@@ -1,0 +1,22 @@
+{% extends 'baseAdmin.html.twig' %}
+
+{% block title %}Solicitar subsanación{% endblock %}
+
+{% block body %}
+<div class="card" style="border:1px solid #dce4ea;border-radius:6px;box-shadow:none">
+    <div class="card-header bg-white d-flex align-items-center">
+        <h3 class="card-title m-0" style="color:#1a2e44;font-size:1.05rem"><i class="fas fa-undo-alt mr-2" style="color:#1769aa"></i>Devolver expediente para subsanación</h3>
+        <a class="btn btn-light ml-auto" href="{{ path('app_solicitud_programa_index') }}"><i class="fas fa-arrow-left mr-1"></i>Regresar</a>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-warning"><strong>{{ solicitudPrograma.nombre }}</strong><br>La universidad podrá corregir el expediente y reenviarlo a la DEP. La devolución y el reenvío quedarán registrados en la trazabilidad.</div>
+        {{ form_start(form) }}
+        {{ form_row(form.observacion) }}
+        <div class="d-flex justify-content-end" style="gap:8px">
+            <a class="btn btn-light" href="{{ path('app_solicitud_programa_index') }}">Cancelar</a>
+            <button class="btn btn-primary" type="submit"><i class="fas fa-paper-plane mr-1"></i>Solicitar subsanación</button>
+        </div>
+        {{ form_end(form) }}
+    </div>
+</div>
+{% endblock %}

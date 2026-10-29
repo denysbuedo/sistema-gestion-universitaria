@@ -15,6 +15,7 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\File;
 
 class RevisionDictamenType extends AbstractType
 {
@@ -26,6 +27,7 @@ class RevisionDictamenType extends AbstractType
                 'label' => 'Dictamen general',
                 'mapped' => false,
                 'required' => true,
+                'constraints' => [new File(maxSize: '10M', mimeTypes: ['application/pdf'], mimeTypesMessage: 'Solo se permiten documentos PDF.')],
             ]);
 
     }

@@ -1,6 +1,6 @@
 ﻿{% extends 'baseAdmin.html.twig' %}
 
-{% block title %}Aprobar programa{% endblock %}
+{% block title %}Registrar resolución ministerial{% endblock %}
 
 {% block stylesheets %}
     {{ parent() }}
@@ -42,7 +42,7 @@
 
     <div class="card card-luxury">
     <div class="card-header d-flex align-items-center">
-        <h3 class="card-title text-bold">Aprobar programa</h3>
+        <h3 class="card-title text-bold">Resolución ministerial y aprobación del programa</h3>
     </div>
 
         {{ include('modules/postgrado/solicitud_programa/info_comun.html.twig', { 'solicitudPrograma': solicitudPrograma, 'presencialidades':presencialidades }) }}
@@ -51,10 +51,23 @@
         {{ form_start(form) }}
         <div class="card-body">
             <div class="row">
+                <div class="col-12 mb-3">
+                    <div class="alert alert-info mb-0"><i class="fas fa-info-circle mr-2"></i>Esta etapa se habilita después del dictamen favorable de la COPEP. La aprobación queda formalizada al registrar la resolución ministerial firmada.</div>
+                </div>
                 <div class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
                     {{ form_label(form.codigoPrograma) }}
                     {{ form_widget(form.codigoPrograma) }}
                     {{ form_errors(form.codigoPrograma) }}
+                </div>
+                <div class="col-12 col-md-4 form-group">
+                    {{ form_label(form.numeroResolucionMinisterial) }}
+                    {{ form_widget(form.numeroResolucionMinisterial) }}
+                    {{ form_errors(form.numeroResolucionMinisterial) }}
+                </div>
+                <div class="col-12 col-md-4 form-group">
+                    {{ form_label(form.fechaResolucionMinisterial) }}
+                    {{ form_widget(form.fechaResolucionMinisterial) }}
+                    {{ form_errors(form.fechaResolucionMinisterial) }}
                 </div>
 {#                <div class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">#}
 {#                    {{ form_label(form.categoriaAcreditacion) }}#}
