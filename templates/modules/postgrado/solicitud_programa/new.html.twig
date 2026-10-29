@@ -144,6 +144,12 @@
                     <small class="text-muted">El correo y el teléfono se toman de la ficha de la persona seleccionada.</small>
                     {{ form_errors(form.coordinadorPersona) }}
                 </div>
+                <div class="col-12 col-lg-4 form-group d-flex align-items-end">
+                    <a class="btn btn-outline-primary btn-block" href="{{ path('app_persona_index') }}" target="_blank" rel="noopener">
+                        <i class="fas fa-user-plus mr-2"></i>Registrar nueva persona
+                    </a>
+                </div>
+                <div class="col-12"><small class="text-muted"><i class="fas fa-info-circle mr-1"></i>Si la persona no aparece, regístrela en el Directorio de personas y luego actualice esta página antes de continuar.</small></div>
             </div>
         </div>
         <div class="card-footer" style="display: flex; justify-content: flex-end; align-items: center;">

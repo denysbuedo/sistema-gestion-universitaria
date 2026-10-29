@@ -154,6 +154,14 @@ class PersonaController extends AbstractController
             $persona->setFechaNacimiento(\DateTime::createFromFormat('d/m/Y', $request->request->all()['persona']['fechaNacimiento']));
 
             $estructura = $estructuraRepository->find($request->request->all()['persona']['estructura']);
+            if ($this->isDirectorPosgrado()) {
+                $personaAutenticada = $personaRepository->findOneBy(['usuario' => $this->getUser()->getId()]);
+                $entidadAutenticada = $personaAutenticada?->getEntidad();
+                if (!$entidadAutenticada || !$this->perteneceAEntidad($estructura, $entidadAutenticada)) {
+                    throw $this->createAccessDeniedException('Solo puede registrar personas pertenecientes a su universidad.');
+                }
+                $persona->setEntidad($entidadAutenticada);
+            }
             $persona->setEstructura($estructura);
             $persona->setCategoriaEstructura($estructura->getCategoriaEstructura());
             $responsabilidad = null;
@@ -608,5 +616,26 @@ class PersonaController extends AbstractController
         } catch (\Exception $exception) {
             return $this->json(false);
         }
+    }
+
+    private function isDirectorPosgrado(): bool
+    {
+        foreach ($this->getUser()?->getUserRoles() ?? [] as $rol) {
+            if ($rol->getNombre() === 'Director de Posgrado') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function perteneceAEntidad(?\App\Entity\Estructura\Estructura $estructura, \App\Entity\Estructura\Estructura $entidad): bool
+    {
+        while ($estructura) {
+            if ($estructura->getId() === $entidad->getId()) {
+                return true;
+            }
+            $estructura = $estructura->getEstructura();
+        }
+        return false;
     }
 }
