@@ -1,6 +1,6 @@
 ﻿{% extends 'baseAdmin.html.twig' %}
 
-{% block title %}Registrar resolución ministerial{% endblock %}
+{% block title %}{{ completion_mode|default(false) ? 'Completar información' : 'Registrar resolución ministerial' }}{% endblock %}
 
 {% block stylesheets %}
     {{ parent() }}
@@ -42,7 +42,7 @@
 
     <div class="card card-luxury">
     <div class="card-header d-flex align-items-center">
-        <h3 class="card-title text-bold">Resolución ministerial y aprobación del programa</h3>
+        <h3 class="card-title text-bold">{{ completion_mode|default(false) ? 'Completar información del programa aprobado' : 'Resolución ministerial y aprobación del programa' }}</h3>
     </div>
 
         {{ include('modules/postgrado/solicitud_programa/info_comun.html.twig', { 'solicitudPrograma': solicitudPrograma, 'presencialidades':presencialidades }) }}
@@ -52,7 +52,7 @@
         <div class="card-body">
             <div class="row">
                 <div class="col-12 mb-3">
-                    <div class="alert alert-info mb-0"><i class="fas fa-info-circle mr-2"></i>Esta etapa se habilita después del dictamen favorable de la COPEP. La aprobación queda formalizada al registrar la resolución ministerial firmada.</div>
+                    <div class="alert alert-info mb-0"><i class="fas fa-info-circle mr-2"></i>{{ completion_mode|default(false) ? 'Actualice únicamente la información complementaria pendiente. Esta operación no vuelve a aprobar el programa ni cambia su estado.' : 'Esta etapa se habilita después del dictamen favorable de la COPEP. La aprobación queda formalizada al registrar la resolución ministerial firmada.' }}</div>
                 </div>
                 <div class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
                     {{ form_label(form.codigoPrograma) }}

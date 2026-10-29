@@ -494,10 +494,15 @@ class SolicitudProgramaController extends AbstractController
      * @return Response
      */
     #[Route('/{id}/aprobar', name: 'app_solicitud_programa_aprobar', methods: ['GET', 'POST'])]
+    #[Route('/{id}/completar-informacion', name: 'app_solicitud_programa_completar_informacion', methods: ['GET', 'POST'])]
     public function aprobar(Request $request, SolicitudProgramaPresencialidadRepository $solicitudProgramaPresencialidadRepository, EstadoProgramaRepository $estadoProgramaRepository, SolicitudPrograma $solicitudPrograma, SolicitudProgramaRepository $solicitudProgramaRepository, UploadedDocumentStorage $storage, PostgradoSolicitudWorkflow $workflow)
     {
-        if (!$this->isAdministradorPosgrado() || $solicitudPrograma->getEstadoPrograma()?->getId() !== 5) {
-            throw $this->createAccessDeniedException('La resolución ministerial solo puede registrarse después del dictamen favorable de la COPEP.');
+        $esCompletarInformacion = $request->attributes->get('_route') === 'app_solicitud_programa_completar_informacion';
+        $estadoPermitido = $esCompletarInformacion ? 7 : 5;
+        if (!$this->isAdministradorPosgrado() || $solicitudPrograma->getEstadoPrograma()?->getId() !== $estadoPermitido) {
+            throw $this->createAccessDeniedException($esCompletarInformacion
+                ? 'Solo puede completarse información de programas previamente aprobados.'
+                : 'La resolución ministerial solo puede registrarse después del dictamen favorable de la COPEP.');
         }
         try {
             $choices = [
@@ -528,15 +533,17 @@ class SolicitudProgramaController extends AbstractController
                 }
 
                 $solicitudPrograma->setEstadoPrograma($estadoProgramaRepository->find(7));
-                $solicitudPrograma->setFechaDecision(new \DateTimeImmutable());
+                if (!$esCompletarInformacion) {
+                    $solicitudPrograma->setFechaDecision(new \DateTimeImmutable());
+                }
 
                 $solicitudProgramaRepository->edit($solicitudPrograma, true);
                 $usuario = $this->getUser()?->getUserIdentifier();
                 $workflow->registrarDocumento($solicitudPrograma, 'RESOLUCION_MINISTERIAL', $solicitudPrograma->getResolucionPrograma(), $usuario);
                 $workflow->registrarDocumento($solicitudPrograma, 'DICTAMEN_FINAL', $solicitudPrograma->getDictamenFinal(), $usuario);
-                $workflow->registrarEvento($solicitudPrograma, 'APROBACION', $estadoAnterior, $solicitudPrograma->getEstadoPrograma()?->getNombre(), 'Programa aprobado por el MES.', $usuario);
-                $this->addFlash('success', 'El elemento ha sido actualizado satisfactoriamente.');
-                return $this->redirectToRoute('app_solicitud_programa_index', [], Response::HTTP_SEE_OTHER);
+                $workflow->registrarEvento($solicitudPrograma, $esCompletarInformacion ? 'ACTUALIZACION_INFORMACION' : 'APROBACION', $estadoAnterior, $solicitudPrograma->getEstadoPrograma()?->getNombre(), $esCompletarInformacion ? 'Información complementaria del programa aprobado actualizada por el MES.' : 'Programa aprobado por el MES.', $usuario);
+                $this->addFlash('success', $esCompletarInformacion ? 'La información complementaria fue actualizada satisfactoriamente.' : 'El programa fue aprobado satisfactoriamente.');
+                return $this->redirectToRoute($esCompletarInformacion ? 'app_posgrado_formacion_academica_index' : 'app_solicitud_programa_index', [], Response::HTTP_SEE_OTHER);
             }
 
 
@@ -550,11 +557,12 @@ class SolicitudProgramaController extends AbstractController
             return $this->render('modules/postgrado/solicitud_programa/aprobar.html.twig', [
                 'form' => $form->createView(),
                 'solicitudPrograma' => $solicitudPrograma,
-                'presencialidades' => implode(", ", $presencialidadesArray)
+                'presencialidades' => implode(", ", $presencialidadesArray),
+                'completion_mode' => $esCompletarInformacion,
             ]);
         } catch (\Exception $exception) {
             $this->addFlash('error', $exception->getMessage());
-            return $this->redirectToRoute('app_solicitud_programa_index', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute($esCompletarInformacion ? 'app_posgrado_formacion_academica_index' : 'app_solicitud_programa_index', [], Response::HTTP_SEE_OTHER);
         }
     }
 
