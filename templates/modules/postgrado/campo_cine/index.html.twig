@@ -1,0 +1,64 @@
+{% extends 'baseAdmin.html.twig' %}
+
+{% block title %}Campos CINE-F 2013{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .cine-card{border:1px solid #dbe3ea;border-radius:6px;box-shadow:none;background:#fff}
+        .cine-card .card-header{background:#fff;border-bottom:1px solid #e5eaf0;padding:18px 22px}
+        .cine-title{margin:0;color:#173f68;font-size:18px;font-weight:600}
+        .cine-description{margin:5px 0 0;color:#64748b;font-size:13px}
+        .cine-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#173f68;font-weight:700;letter-spacing:.4px}
+        .cine-table th{background:#f5f7f9;color:#425466;font-size:12px;font-weight:600;text-transform:uppercase}
+        .cine-table td{vertical-align:middle;color:#263746}
+    </style>
+{% endblock %}
+
+{% block body %}
+    <div class="card cine-card">
+        <div class="card-header d-flex align-items-center">
+            <div class="mr-3 text-primary"><i class="fas fa-globe-americas fa-lg"></i></div>
+            <div>
+                <h1 class="cine-title">Campos de educación y formación CINE-F 2013</h1>
+                <p class="cine-description">Catálogo internacional oficial utilizado para clasificar los programas. Es de consulta y no sustituye las ramas cubanas de la ciencia.</p>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row mb-3">
+                <div class="col-12 col-md-6">
+                    <label for="cine-filter" class="small text-muted mb-1">Campo detallado</label>
+                    <select id="cine-filter" class="form-control no-select2">
+                        <option value="">Todos los campos</option>
+                        {% for item in registros %}<option value="{{ item.codigo }}">{{ item.codigo }} — {{ item.nombre }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table id="cine-table" class="table table-bordered cine-table mb-0">
+                    <thead><tr><th style="width:120px">Código</th><th>Campo detallado</th><th style="width:130px">Estado</th></tr></thead>
+                    <tbody>
+                    {% for item in registros %}
+                        <tr><td class="cine-code">{{ item.codigo }}</td><td>{{ item.nombre }}</td><td>{{ item.activo ? 'Vigente' : 'Inactivo' }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var filter = document.getElementById('cine-filter');
+            var rows = document.querySelectorAll('#cine-table tbody tr');
+            filter.addEventListener('change', function () {
+                rows.forEach(function (row) {
+                    row.style.display = !filter.value || row.cells[0].textContent.trim() === filter.value ? '' : 'none';
+                });
+            });
+        });
+    </script>
+{% endblock %}

@@ -44,7 +44,7 @@
                    class="nav-link nav-link-menu">
                     <i class="nav-icon fas fa-cog"></i>
                     <p>
-                        Configuración
+                        Clasificaciones y parámetros
                         <i class="right fas fa-angle-left"></i>
                     </p>
                 </a>
@@ -64,20 +64,18 @@
                                 <p>Ramas de la ciencia</p>
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a href="{{ path('app_campo_cine_index') }}"
+                               class="nav-link nav-link-menu">
+                                <p>Campos CINE-F 2013</p>
+                            </a>
+                        </li>
                     {% endif %}
                     {% if  hasRoles('ROLE_GEST_ROLESPOS') %}
                         <li class="nav-item">
                             <a href="{{ path('app_rol_comision_index') }}"
                                class="nav-link nav-link-menu">
-                                <p>Roles</p>
-                            </a>
-                        </li>
-                    {% endif %}
-                    {% if  hasRoles('ROLE_GEST_TIP_SOLICITUD_POST') %}
-                        <li class="nav-item">
-                            <a href="{{ path('app_tipo_solicitud_index') }}"
-                               class="nav-link nav-link-menu">
-                                <p>Tipos de solicitudes</p>
+                                <p>Roles en órganos evaluadores</p>
                             </a>
                         </li>
                     {% endif %}
@@ -90,7 +88,7 @@
                    class="nav-link nav-link-menu">
                     <i class="nav-icon fas fa-book"></i>
                     <p>
-                        Gobernanza
+                        Órganos evaluadores
                         <i class="right fas fa-angle-left"></i>
                     </p>
                 </a>
@@ -108,7 +106,7 @@
                         <li class="nav-item">
                             <a href="{{ path('app_comision_index') }}"
                                class="nav-link nav-link-menu">
-                                <p>Comisiones</p>
+                                <p>Comisiones evaluadoras</p>
                             </a>
                         </li>
                     {% endif %}
@@ -117,7 +115,7 @@
                         <li class="nav-item">
                             <a href="{{ path('app_postgrado_centro_autorizado_postgrado_index') }}"
                                class="nav-link nav-link-menu">
-                                <p>Centros Autorizados (Maestrías y Especialidades) </p>
+                                <p>Centros autorizados</p>
                             </a>
                         </li>
                     {% endif %}
