@@ -9,9 +9,7 @@ use App\Entity\Postgrado\PresencialidadPrograma;
 use App\Entity\Postgrado\RamaCiencia;
 use App\Entity\Postgrado\SolicitudPrograma;
 use App\Entity\Postgrado\TipoPrograma;
-use App\Entity\Postgrado\TipoSolicitud;
-use App\Entity\Postgrado\TipoSolicitudClasificacion;
-use App\Entity\Postgrado\Universidad;
+use App\Repository\Pregrado\OrganismoDemandanteRepository;
 use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -30,8 +28,20 @@ use Symfony\Component\Validator\Constraints\File;
 
 class SolicitudProgramaType extends AbstractType
 {
+    public function __construct(private readonly OrganismoDemandanteRepository $organismosDemandantes)
+    {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $organismos = [];
+        foreach ($this->organismosDemandantes->findBy(['activo' => true], ['nombre' => 'ASC']) as $organismo) {
+            $organismos[$organismo->getNombre()] = $organismo->getNombre();
+        }
+        $organismoActual = $builder->getData()?->getOrganismoDemandante();
+        if ($organismoActual && !in_array($organismoActual, $organismos, true)) {
+            $organismos[$organismoActual] = $organismoActual;
+        }
         $builder
             ->add('naturalezaSolicitud', ChoiceType::class, [
                 'label' => 'Tipo de solicitud',
@@ -64,8 +74,10 @@ class SolicitudProgramaType extends AbstractType
                     return $qb->orderBy('p.nombre', 'ASC');
                 },
             ])
-            ->add('organismoDemandante', TextType::class, [
+            ->add('organismoDemandante', ChoiceType::class, [
                 'label' => 'Organismo o entidad demandante',
+                'choices' => $organismos,
+                'placeholder' => 'Seleccione',
                 'required' => false,
             ])
             ->add('porcentajeModificacion', IntegerType::class, [
@@ -103,7 +115,8 @@ class SolicitudProgramaType extends AbstractType
             ->add('docPrograma', FileType::class, [
                 'label' => 'Adjuntar programa',
                 'mapped' => false,
-                'required' => $options['action'] == 'registrar',
+                'required' => $options['operation'] === 'registrar',
+                'attr' => ['accept' => 'application/pdf', 'class' => 'sgu-pdf-input'],
                 'constraints' => [new File(maxSize: '10M', mimeTypes: ['application/pdf'], mimeTypesMessage: 'Solo se permiten documentos PDF.')],
             ])
             ->add('dictamenInstitucional', FileType::class, $this->evidenceOptions('Dictamen favorable de la comisión de posgrado o consejo científico'))
@@ -111,8 +124,10 @@ class SolicitudProgramaType extends AbstractType
             ->add('curriculosClaustro', FileType::class, $this->evidenceOptions('Currículos resumidos del claustro'))
             ->add('demandaEspecialidad', FileType::class, $this->evidenceOptions('Solicitud del organismo demandante'))
             ->add('autorizacionProgramaOrigen', FileType::class, $this->evidenceOptions('Autorización de la institución responsable del programa'))
-            ->add('convenioColaboracion', FileType::class, $this->evidenceOptions('Convenio de colaboración o ejecución'))
-            ->add('universidad', EntityType::class, [
+            ->add('convenioColaboracion', FileType::class, $this->evidenceOptions('Convenio de colaboración o ejecución'));
+
+        if ($options['can_choose_institution']) {
+            $builder->add('universidad', EntityType::class, [
                 'class' => Estructura::class,
                 'choice_label' => 'nombre',
                 'label' => 'Institución solicitante',
@@ -121,8 +136,10 @@ class SolicitudProgramaType extends AbstractType
                 },
                 'placeholder' => 'Seleccione',
                 'empty_data' => null
-            ])
-            ->add('universidadesRed', EntityType::class, [
+            ]);
+        }
+
+        $builder->add('universidadesRed', EntityType::class, [
                 'class' => Institucion::class,
                 'label' => 'Instituciones que intervienen',
                 'choice_label' => 'nombre',
@@ -135,33 +152,6 @@ class SolicitudProgramaType extends AbstractType
                 'data' => $options['network_institutions'],
                 'multiple' => true,
                 'required' => false
-            ])
-            ->add('originalDe', EntityType::class, [
-                'label' => 'Programa original de',
-                'class' => Estructura::class,
-                'required' => false,
-                'choice_label' => 'nombre',
-                'query_builder' => function (EntityRepository $er) {
-                    return $er->createQueryBuilder('u')->join('u.estructura', 'e')->where('u.activo = true and e.centroAutorizadoPosgrado=true')->orderBy('u.nombre', 'ASC');
-                },
-                'placeholder' => 'Seleccione',
-                'empty_data' => null
-            ])
-            ->add('nombreExistente', EntityType::class, [
-                'label' => 'Programas',
-                'class' => SolicitudPrograma::class,
-                'required' => false,
-                'mapped' => false,
-                'choice_label' => 'nombre',
-                'query_builder' => function (EntityRepository $er) use ($options) {
-                    $qb = $er->createQueryBuilder('u')->join('u.tipoPrograma', 'tp')->where('u.estadoPrograma=7 and u.activo = true');
-                    $condition = 'LOWER(tp.nombre) LIKE :doctorado';
-                    $qb->andWhere($options['academic_domain'] === 'grado_cientifico' ? $condition : 'NOT (' . $condition . ')')
-                        ->setParameter('doctorado', '%doctor%');
-                    return $qb->orderBy('u.nombre', 'ASC');
-                },
-                'placeholder' => 'Seleccione',
-                'empty_data' => null
             ])
             ->add('tipoPrograma', EntityType::class, [
                 'label' => 'Tipo de programa',
@@ -176,29 +166,6 @@ class SolicitudProgramaType extends AbstractType
                 },
                 'placeholder' => 'Seleccione',
                 'empty_data' => null
-            ])
-            ->add('tipoSolicitud', EntityType::class, [
-                'label' => 'Tipo de solicitud',
-                'class' => TipoSolicitud::class,
-                'choice_label' => 'nombre',
-                'query_builder' => function (EntityRepository $er) {
-                    return $er->createQueryBuilder('u')->where('u.activo = true')->orderBy('u.nombre', 'ASC');
-                },
-                'placeholder' => 'Seleccione',
-                'empty_data' => null,
-                'required' => false,
-            ])
-            ->add('tipoSolicitudClasificacion', EntityType::class, [
-                'label' => 'Clasificación',
-                'class' => TipoSolicitudClasificacion::class,
-                'choice_label' => 'clasificacion',
-                'query_builder' => function (EntityRepository $er) {
-                    return $er->createQueryBuilder('u')->where('u.id > 0')->orderBy('u.clasificacion', 'ASC');
-                },
-                'placeholder' => 'Seleccione',
-                'empty_data' => 2,
-                'required' => false
-
             ])
             ->add('ramaCiencia', EntityType::class, [
                 'label' => 'Rama de la ciencia',
@@ -256,9 +223,13 @@ class SolicitudProgramaType extends AbstractType
             'data_class' => SolicitudPrograma::class,
             'academic_domain' => 'postgrado',
             'network_institutions' => [],
+            'operation' => 'registrar',
+            'can_choose_institution' => false,
         ]);
         $resolver->setAllowedValues('academic_domain', ['postgrado', 'grado_cientifico']);
         $resolver->setAllowedTypes('network_institutions', 'array');
+        $resolver->setAllowedValues('operation', ['registrar', 'modificar']);
+        $resolver->setAllowedTypes('can_choose_institution', 'bool');
     }
 
     private function evidenceOptions(string $label): array
@@ -267,6 +238,7 @@ class SolicitudProgramaType extends AbstractType
             'label' => $label,
             'mapped' => false,
             'required' => false,
+            'attr' => ['accept' => 'application/pdf', 'class' => 'sgu-pdf-input'],
             'constraints' => [new File(maxSize: '10M', mimeTypes: ['application/pdf'], mimeTypesMessage: 'Solo se permiten documentos PDF.')],
         ];
     }

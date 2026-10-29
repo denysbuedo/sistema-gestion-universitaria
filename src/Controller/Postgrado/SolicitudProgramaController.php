@@ -98,7 +98,11 @@ class SolicitudProgramaController extends AbstractController
         $indexRoute = $academicDomain === 'grado_cientifico' ? 'app_grado_cientifico_solicitud_index' : 'app_solicitud_programa_index';
         try {
             $solicitudPrograma = new SolicitudPrograma();
-            $form = $this->createForm(SolicitudProgramaType::class, $solicitudPrograma, ['action' => 'registrar', 'academic_domain' => $academicDomain]);
+            $form = $this->createForm(SolicitudProgramaType::class, $solicitudPrograma, [
+                'operation' => 'registrar',
+                'academic_domain' => $academicDomain,
+                'can_choose_institution' => $this->isAdministradorPosgrado(),
+            ]);
             $form->handleRequest($request);
             $post = $request->request->all();
 
@@ -285,7 +289,12 @@ class SolicitudProgramaController extends AbstractController
             $dataAnterior = DoctrineHelper::toArray($solicitudPrograma);
             $academicDomain = stripos((string) $solicitudPrograma->getTipoPrograma()?->getNombre(), 'doctor') !== false ? 'grado_cientifico' : 'postgrado';
             $institucionesActuales = array_map(static fn (SolicitudProgramaInstitucion $relacion) => $relacion->getInstitucion(), $solicitudProgramaInstitucionRepository->findBy(['solicitudPrograma' => $solicitudPrograma->getId()]));
-            $form = $this->createForm(SolicitudProgramaType::class, $solicitudPrograma, ['action' => 'modificar', 'academic_domain' => $academicDomain, 'network_institutions' => $institucionesActuales]);
+            $form = $this->createForm(SolicitudProgramaType::class, $solicitudPrograma, [
+                'operation' => 'modificar',
+                'academic_domain' => $academicDomain,
+                'network_institutions' => $institucionesActuales,
+                'can_choose_institution' => $esAdministrador,
+            ]);
             $form->handleRequest($request);
             $post = $request->request->all();
             $presencialidadesArray = [];

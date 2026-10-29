@@ -34,6 +34,8 @@
         .btn-action-warning:hover { background: #ca8a04; transform: translateY(-1px); }
         .btn-action-danger { background: #ef4444; }
         .btn-action-danger:hover { background: #dc2626; transform: translateY(-1px); }
+        .sgu-file-status { display:block; margin-top:6px; color:#64748b; font-size:12px; }
+        .sgu-file-status.has-file { color:#1769aa; font-weight:600; }
     </style>
 {% endblock %}
 
@@ -62,16 +64,6 @@
             </div>
             <hr>
             <div class="row">
-                <div id="legacy-tipo-solicitud" style="display:none" class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
-                    {{ form_label(form.tipoSolicitud) }}
-                    {{ form_widget(form.tipoSolicitud) }}
-                    {{ form_errors(form.tipoSolicitud) }}
-                </div>
-                <div id="div_tipoSolicitudClasificacion" class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
-                    {{ form_label(form.tipoSolicitudClasificacion) }}
-                    {{ form_widget(form.tipoSolicitudClasificacion) }}
-                    {{ form_errors(form.tipoSolicitudClasificacion) }}
-                </div>
                 <div id="div_universidadesRed" class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
                     {{ form_label(form.universidadesRed) }}
                     {{ form_widget(form.universidadesRed) }}
@@ -81,11 +73,6 @@
                     {{ form_label(form.nombre) }}
                     {{ form_widget(form.nombre) }}
                     {{ form_errors(form.nombre) }}
-                </div>
-                <div id="div_nombreExistente" class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
-                    {{ form_label(form.nombreExistente) }}
-                    {{ form_widget(form.nombreExistente) }}
-                    {{ form_errors(form.nombreExistente) }}
                 </div>
                 <div class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
                     {{ form_label(form.tipoPrograma) }}
@@ -99,21 +86,15 @@
                 </div>
                 {#            </div> #}
                 {#            <div class="row"> #}
-                <div class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
+                {% if form.universidad is defined %}<div class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
                     {{ form_label(form.universidad) }}
                     {{ form_widget(form.universidad) }}
                     {{ form_errors(form.universidad) }}
-                </div>
-                <div id="div_originalDe" class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
-                    {{ form_label(form.originalDe) }}
-                    {{ form_widget(form.originalDe) }}
-                    {{ form_errors(form.originalDe) }}
-                </div>
+                </div>{% endif %}
                 <div class="col-12 col-sm-6 col-md-4 col-lg-4 col-xl-4 form-group">
                     {{ form_label(form.docPrograma) }}
                     {{ form_widget(form.docPrograma) }}
-                    <span style="margin-top: 1%;position: absolute;margin-left: -95%;z-index: 100;"
-                          class="cargar-archivo"> </span>
+                    <small class="sgu-file-status">Ningún PDF seleccionado</small>
                     {{ form_errors(form.docPrograma) }}
                 </div>
 
@@ -144,12 +125,12 @@
             <h5 style="color:#1a2e44;font-weight:600;margin-top:18px"><i class="fas fa-folder-open mr-2" style="color:#1769aa"></i>Documentación requerida</h5>
             <p class="text-muted" style="font-size:12px">Solo documentos PDF de hasta 10 MB. Las nuevas versiones sustituyen el documento vigente y conservan el historial.</p>
             <div class="row">
-                <div class="col-12 col-md-6 form-group">{{ form_label(form.dictamenInstitucional) }}{{ form_widget(form.dictamenInstitucional) }}{{ form_errors(form.dictamenInstitucional) }}</div>
-                <div class="col-12 col-md-6 form-group">{{ form_label(form.nombramientoComite) }}{{ form_widget(form.nombramientoComite) }}{{ form_errors(form.nombramientoComite) }}</div>
-                <div class="col-12 col-md-6 form-group">{{ form_label(form.curriculosClaustro) }}{{ form_widget(form.curriculosClaustro) }}{{ form_errors(form.curriculosClaustro) }}</div>
-                <div id="norm-demanda" class="col-12 col-md-6 form-group">{{ form_label(form.demandaEspecialidad) }}{{ form_widget(form.demandaEspecialidad) }}{{ form_errors(form.demandaEspecialidad) }}</div>
-                <div id="norm-autorizacion" class="col-12 col-md-6 form-group">{{ form_label(form.autorizacionProgramaOrigen) }}{{ form_widget(form.autorizacionProgramaOrigen) }}{{ form_errors(form.autorizacionProgramaOrigen) }}</div>
-                <div id="norm-convenio" class="col-12 col-md-6 form-group">{{ form_label(form.convenioColaboracion) }}{{ form_widget(form.convenioColaboracion) }}{{ form_errors(form.convenioColaboracion) }}</div>
+                <div class="col-12 col-md-6 form-group">{{ form_label(form.dictamenInstitucional) }}{{ form_widget(form.dictamenInstitucional) }}<small class="sgu-file-status">Ningún PDF seleccionado</small>{{ form_errors(form.dictamenInstitucional) }}</div>
+                <div class="col-12 col-md-6 form-group">{{ form_label(form.nombramientoComite) }}{{ form_widget(form.nombramientoComite) }}<small class="sgu-file-status">Ningún PDF seleccionado</small>{{ form_errors(form.nombramientoComite) }}</div>
+                <div class="col-12 col-md-6 form-group">{{ form_label(form.curriculosClaustro) }}{{ form_widget(form.curriculosClaustro) }}<small class="sgu-file-status">Ningún PDF seleccionado</small>{{ form_errors(form.curriculosClaustro) }}</div>
+                <div id="norm-demanda" class="col-12 col-md-6 form-group">{{ form_label(form.demandaEspecialidad) }}{{ form_widget(form.demandaEspecialidad) }}<small class="sgu-file-status">Ningún PDF seleccionado</small>{{ form_errors(form.demandaEspecialidad) }}</div>
+                <div id="norm-autorizacion" class="col-12 col-md-6 form-group">{{ form_label(form.autorizacionProgramaOrigen) }}{{ form_widget(form.autorizacionProgramaOrigen) }}<small class="sgu-file-status">Ningún PDF seleccionado</small>{{ form_errors(form.autorizacionProgramaOrigen) }}</div>
+                <div id="norm-convenio" class="col-12 col-md-6 form-group">{{ form_label(form.convenioColaboracion) }}{{ form_widget(form.convenioColaboracion) }}<small class="sgu-file-status">Ningún PDF seleccionado</small>{{ form_errors(form.convenioColaboracion) }}</div>
             </div>
             <h6 class="mb-0"><b><p
                             style="font-size: 20px; font-weight: bold; margin-top: 5px;">
@@ -361,6 +342,15 @@
         });
         */
         $('[data-mask]').inputmask();
+        $('.sgu-pdf-input').on('change', function () {
+            var file = this.files && this.files.length ? this.files[0] : null;
+            var $status = $(this).closest('.form-group').find('.sgu-file-status').first();
+            if (file) {
+                $status.text(file.name + ' · ' + (file.size / 1024 / 1024).toFixed(2) + ' MB').addClass('has-file');
+            } else {
+                $status.text('Ningún PDF seleccionado').removeClass('has-file');
+            }
+        });
         actualizarSolicitudNormativa();
     </script>
 {% endblock %}
