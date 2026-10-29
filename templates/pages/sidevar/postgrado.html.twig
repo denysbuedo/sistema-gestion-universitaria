@@ -38,55 +38,11 @@
             </li>
         {% endif %}
 
-        {% if hasRoles('ROLE_GEST_RAMCIENC') or hasRoles('ROLE_GEST_ROLESPOS')  or hasRoles('ROLE_GEST_TIPPROGRAM') %}
+        {% if hasRoles('ROLE_GEST_COPEP') or hasRoles('ROLE_GEST_COMISION') or hasRoles('ROLE_GEST_ROLESPOS') %}
             <li class="nav-item">
                 <a href="#"
                    class="nav-link nav-link-menu">
-                    <i class="nav-icon fas fa-cog"></i>
-                    <p>
-                        Clasificaciones y parámetros
-                        <i class="right fas fa-angle-left"></i>
-                    </p>
-                </a>
-                <ul class="nav nav-treeview">
-                    {% if  hasRoles('ROLE_GEST_TIPPROGRAM') %}
-                        <li class="nav-item">
-                            <a href="{{ path('app_tipo_programa_index') }}"
-                               class="nav-link nav-link-menu">
-                                <p>Tipos de programas</p>
-                            </a>
-                        </li>
-                    {% endif %}
-                    {% if hasRoles('ROLE_GEST_RAMCIENC') %}
-                        <li class="nav-item">
-                            <a href="{{ path('app_rama_ciencia_index') }}"
-                               class="nav-link nav-link-menu">
-                                <p>Ramas de la ciencia</p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="{{ path('app_campo_cine_index') }}"
-                               class="nav-link nav-link-menu">
-                                <p>Campos CINE-F 2013</p>
-                            </a>
-                        </li>
-                    {% endif %}
-                    {% if  hasRoles('ROLE_GEST_ROLESPOS') %}
-                        <li class="nav-item">
-                            <a href="{{ path('app_rol_comision_index') }}"
-                               class="nav-link nav-link-menu">
-                                <p>Roles en órganos evaluadores</p>
-                            </a>
-                        </li>
-                    {% endif %}
-                </ul>
-            </li>
-        {% endif %}
-        {% if hasRoles('ROLE_GEST_COPEP') or hasRoles('ROLE_GEST_COMISION') or hasRoles('ROLE_GEST_CENTRO_AUTORIZADO') %}
-            <li class="nav-item">
-                <a href="#"
-                   class="nav-link nav-link-menu">
-                    <i class="nav-icon fas fa-book"></i>
+                    <i class="nav-icon fas fa-users"></i>
                     <p>
                         Órganos evaluadores
                         <i class="right fas fa-angle-left"></i>
@@ -111,11 +67,57 @@
                         </li>
                     {% endif %}
 
-                    {% if hasRoles('ROLE_GEST_CENTRO_AUTORIZADO') %}
+                    {% if  hasRoles('ROLE_GEST_ROLESPOS') %}
                         <li class="nav-item">
-                            <a href="{{ path('app_postgrado_centro_autorizado_postgrado_index') }}"
+                            <a href="{{ path('app_rol_comision_index') }}"
                                class="nav-link nav-link-menu">
-                                <p>Centros autorizados</p>
+                                <p>Roles en órganos evaluadores</p>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </li>
+        {% endif %}
+
+        {% if hasRoles('ROLE_GEST_CENTRO_AUTORIZADO') %}
+            <li class="nav-item">
+                <a href="{{ path('app_postgrado_centro_autorizado_postgrado_index') }}" class="nav-link nav-link-menu">
+                    <i class="nav-icon fas fa-university"></i>
+                    <p>Centros autorizados</p>
+                </a>
+            </li>
+        {% endif %}
+
+        {% if hasRoles('ROLE_GEST_RAMCIENC') or hasRoles('ROLE_GEST_TIPPROGRAM') %}
+            <li class="nav-item">
+                <a href="#"
+                   class="nav-link nav-link-menu">
+                    <i class="nav-icon fas fa-tags"></i>
+                    <p>
+                        Clasificadores
+                        <i class="right fas fa-angle-left"></i>
+                    </p>
+                </a>
+                <ul class="nav nav-treeview">
+                    {% if  hasRoles('ROLE_GEST_TIPPROGRAM') %}
+                        <li class="nav-item">
+                            <a href="{{ path('app_tipo_programa_index') }}"
+                               class="nav-link nav-link-menu">
+                                <p>Tipos de programa</p>
+                            </a>
+                        </li>
+                    {% endif %}
+                    {% if hasRoles('ROLE_GEST_RAMCIENC') %}
+                        <li class="nav-item">
+                            <a href="{{ path('app_rama_ciencia_index') }}"
+                               class="nav-link nav-link-menu">
+                                <p>Ramas de la ciencia</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ path('app_campo_cine_index') }}"
+                               class="nav-link nav-link-menu">
+                                <p>Campos CINE-F 2013</p>
                             </a>
                         </li>
                     {% endif %}
