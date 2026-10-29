@@ -4,6 +4,8 @@ namespace App\Controller\Postgrado;
 
 use App\Entity\NotificacionesUsuario;
 use App\Entity\Personal\Persona;
+use App\Entity\Personal\Plantilla;
+use App\Entity\Traza\ConfiguracionTraza;
 use App\Entity\Postgrado\PresencialidadPrograma;
 use App\Entity\Postgrado\SolicitudPrograma;
 use App\Entity\Postgrado\SolicitudProgramaComision;
@@ -41,6 +43,7 @@ use App\Services\DoctrineHelper;
 use App\Services\TraceService;
 use App\Services\UploadedDocumentStorage;
 use App\Services\PostgradoSolicitudWorkflow;
+use App\Services\Utils;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -50,6 +53,7 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_SOLPROGRAM')"))]
@@ -436,6 +440,91 @@ class SolicitudProgramaController extends AbstractController
             return $this->redirectToRoute('app_solicitud_programa_index');
         }
         return $this->render('modules/postgrado/solicitud_programa/subsanacion.html.twig', ['form' => $form->createView(), 'solicitudPrograma' => $solicitudPrograma]);
+    }
+
+    #[Route('/coordinador/buscar-fuc', name: 'app_solicitud_programa_coordinador_buscar_fuc', methods: ['POST'])]
+    public function buscarCoordinadorFuc(Request $request, PersonaRepository $personaRepository, Utils $utils): Response
+    {
+        if (!$this->isCsrfTokenValid('postgrado_coordinador', (string) $request->request->get('_token'))) {
+            return $this->json(['ok' => false, 'message' => 'La sesión del formulario expiró. Actualice la página.'], Response::HTTP_FORBIDDEN);
+        }
+        $ci = trim((string) $request->request->get('ci'));
+        if (!preg_match('/^\d{11}$/', $ci)) {
+            return $this->json(['ok' => false, 'message' => 'Introduzca un número de identidad válido de 11 dígitos.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        if ($existente = $personaRepository->findOneBy(['carnetIdentidad' => $ci])) {
+            $personaAutenticada = $personaRepository->findOneBy(['usuario' => $this->getUser()->getId()]);
+            if (!$this->isAdministradorPosgrado()
+                && $existente->getEntidad()?->getId() !== $personaAutenticada?->getEntidad()?->getId()) {
+                return $this->json([
+                    'ok' => false,
+                    'message' => 'La persona ya está registrada en otra institución. Solicite al administrador de Posgrado su revisión.',
+                ], Response::HTTP_FORBIDDEN);
+            }
+            return $this->json(['ok' => true, 'existing' => true, 'id' => $existente->getId(), 'name' => $this->nombrePersona($existente)]);
+        }
+        $datos = $utils->getPersonaFuc($ci);
+        if (!$datos) {
+            return $this->json(['ok' => false, 'message' => 'No fue posible consultar la FUC. Verifique el CI o contacte al administrador si el servicio continúa sin responder.'], Response::HTTP_BAD_GATEWAY);
+        }
+        $request->getSession()->set('datos_fuc_posgrado', $datos);
+        return $this->json([
+            'ok' => true,
+            'existing' => false,
+            'name' => trim(implode(' ', array_filter([$datos['primer_nombre'] ?? null, $datos['segundo_nombre'] ?? null, $datos['primer_apellido'] ?? null, $datos['segundo_apellido'] ?? null]))),
+            'ci' => $ci,
+        ]);
+    }
+
+    #[Route('/coordinador/registrar', name: 'app_solicitud_programa_coordinador_registrar', methods: ['POST'])]
+    public function registrarCoordinador(Request $request, PersonaRepository $personaRepository, UserPasswordHasherInterface $hasher, EntityManagerInterface $entityManager, Utils $utils): Response
+    {
+        if (!$this->isCsrfTokenValid('postgrado_coordinador', (string) $request->request->get('_token'))) {
+            return $this->json(['ok' => false, 'message' => 'La sesión del formulario expiró. Actualice la página.'], Response::HTTP_FORBIDDEN);
+        }
+        $datos = $request->getSession()->get('datos_fuc_posgrado');
+        $personaAutenticada = $personaRepository->findOneBy(['usuario' => $this->getUser()->getId()]);
+        $entidad = $personaAutenticada?->getEntidad();
+        if (!$datos || !$entidad) {
+            return $this->json(['ok' => false, 'message' => 'No existen datos FUC válidos o el usuario no tiene universidad asociada.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        $ci = (string) ($datos['identidad_numero'] ?? '');
+        if ($ci !== '' && $personaRepository->findOneBy(['carnetIdentidad' => $ci])) {
+            return $this->json(['ok' => false, 'message' => 'La persona ya fue registrada. Realice nuevamente la búsqueda para seleccionarla.'], Response::HTTP_CONFLICT);
+        }
+        $email = mb_strtolower(trim((string) $request->request->get('email')));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return $this->json(['ok' => false, 'message' => 'Introduzca un correo electrónico válido.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        if ($entityManager->getRepository(User::class)->findOneBy(['email' => $email])) {
+            return $this->json(['ok' => false, 'message' => 'El correo ya está asociado a otro usuario.'], Response::HTTP_CONFLICT);
+        }
+
+        $persona = new Persona();
+        $utils->asignarDatosFuc($persona, $datos);
+        if (!$persona->getCarnetIdentidad() || !$persona->getPrimerNombre() || !$persona->getPrimerApellido()) {
+            return $this->json(['ok' => false, 'message' => 'La FUC devolvió datos incompletos y no fue posible registrar la persona.'], Response::HTTP_BAD_GATEWAY);
+        }
+        $persona->setEmail($email);
+        $persona->setTelefono(trim((string) $request->request->get('telefono')) ?: null);
+        $persona->setEntidad($entidad);
+        $persona->setEstructura($entidad);
+        $persona->setCategoriaEstructura($entidad->getCategoriaEstructura());
+
+        $usuario = (new User())->setEmail($email)->setActivo(true)->setRole('ROLE_USER')->setPasswordChangeFirstTime(true);
+        $usuario->setPassword($hasher->hashPassword($usuario, bin2hex(random_bytes(24))));
+        $persona->setUsuario($usuario);
+        $entityManager->persist($usuario);
+        $entityManager->persist($persona);
+
+        $plantilla = (new Plantilla())->setActivo(true)->setPersona($persona)->setEstructura($entidad);
+        $entityManager->persist($plantilla);
+        $configuracionTraza = (new ConfiguracionTraza())->setActivo(true)->setPersona($persona);
+        $entityManager->persist($configuracionTraza);
+        $entityManager->flush();
+        $request->getSession()->remove('datos_fuc_posgrado');
+
+        return $this->json(['ok' => true, 'id' => $persona->getId(), 'name' => $this->nombrePersona($persona)]);
     }
 
 
@@ -1025,6 +1114,11 @@ class SolicitudProgramaController extends AbstractController
         ]))));
         $solicitudPrograma->setCorreoCoordinador($persona->getEmail() ?: $persona->getUsuario()?->getEmail() ?: 'sin-correo@mes.gob.cu');
         $solicitudPrograma->setTelefonoCoordinador($persona->getTelefono() ?: $persona->getCelular());
+    }
+
+    private function nombrePersona(Persona $persona): string
+    {
+        return trim(implode(' ', array_filter([$persona->getPrimerNombre(), $persona->getSegundoNombre(), $persona->getPrimerApellido(), $persona->getSegundoApellido()])));
     }
 }
 

@@ -589,12 +589,14 @@ class Utils
             "grant_type" => "password");
         $apiFuc = $this->api_fuc_url;
         $curl = curl_init("$apiFuc/identity/oauth/token");
-        curl_setopt($curl, CURLOPT_HEADER, true);
         curl_setopt($curl, CURLINFO_HEADER_OUT, true);
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_HEADER, 'Content-Type: application/x-www-form-urlencoded');
+        curl_setopt($curl, CURLOPT_HEADER, false);
+        curl_setopt($curl, CURLOPT_HTTPHEADER, ['Content-Type: application/x-www-form-urlencoded']);
         curl_setopt($curl, CURLOPT_USERPWD, $authcode);
+        curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 10);
+        curl_setopt($curl, CURLOPT_TIMEOUT, 20);
 
 
 // Remove comment if you have a setup that causes ssl validation to fail
@@ -611,6 +613,11 @@ class Utils
         curl_setopt($curl, CURLOPT_POSTFIELDS, $postData);
 
         $json_response = curl_exec($curl);
+        $status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        curl_close($curl);
+        if ($json_response === false || $status < 200 || $status >= 300) {
+            return null;
+        }
         $data = json_decode($json_response, true);
         return $data['access_token'] ?? null;
     }
@@ -626,7 +633,8 @@ class Utils
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => '',
             CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 0,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT => 20,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => 'GET',
@@ -636,8 +644,12 @@ class Utils
         ));
 
         $response = curl_exec($curl);
+        $status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
 
         curl_close($curl);
+        if (!$token || $response === false || $status < 200 || $status >= 300) {
+            return false;
+        }
         $data = json_decode($response, true);
         return $data[0] ?? false;
 

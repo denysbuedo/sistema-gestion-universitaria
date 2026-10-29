@@ -36,6 +36,11 @@
         .btn-action-danger:hover { background: #dc2626; transform: translateY(-1px); }
         .sgu-file-status { display:block; margin-top:6px; color:#64748b; font-size:12px; }
         .sgu-file-status.has-file { color:#1769aa; font-weight:600; }
+        .coordinador-control-row .select2-container,
+        .coordinador-control-row .select2-selection--single { width:100% !important; min-height:38px; }
+        .coordinador-control-row .select2-selection__rendered { line-height:36px !important; }
+        .coordinador-control-row .select2-selection__arrow { height:36px !important; }
+        .coordinador-add-button { height:38px; display:flex; align-items:center; justify-content:center; white-space:nowrap; }
     </style>
 {% endblock %}
 
@@ -138,18 +143,19 @@
                 </b></h6>
             <hr style="margin-bottom: 5px;padding-left: 1%">
             <div class="row">
-                <div class="col-12 col-lg-8 form-group">
+                <div class="col-12 form-group">
                     {{ form_label(form.coordinadorPersona) }}
-                    {{ form_widget(form.coordinadorPersona) }}
+                    <div class="row align-items-center coordinador-control-row">
+                        <div class="col-12 col-lg-8">{{ form_widget(form.coordinadorPersona) }}</div>
+                        <div class="col-12 col-lg-4 mt-2 mt-lg-0">
+                            <button type="button" class="btn btn-outline-primary btn-block coordinador-add-button" data-toggle="modal" data-target="#coordinadorModal">
+                                <i class="fas fa-user-plus mr-2"></i>Registrar nueva persona
+                            </button>
+                        </div>
+                    </div>
                     <small class="text-muted">El correo y el teléfono se toman de la ficha de la persona seleccionada.</small>
                     {{ form_errors(form.coordinadorPersona) }}
                 </div>
-                <div class="col-12 col-lg-4 form-group d-flex align-items-end">
-                    <a class="btn btn-outline-primary btn-block" href="{{ path('app_persona_index') }}" target="_blank" rel="noopener">
-                        <i class="fas fa-user-plus mr-2"></i>Registrar nueva persona
-                    </a>
-                </div>
-                <div class="col-12"><small class="text-muted"><i class="fas fa-info-circle mr-1"></i>Si la persona no aparece, regístrela en el Directorio de personas y luego actualice esta página antes de continuar.</small></div>
             </div>
         </div>
         <div class="card-footer" style="display: flex; justify-content: flex-end; align-items: center;">
@@ -157,6 +163,32 @@
             <button type="submit" class="btn-fs-submit"><i class="fas fa-check mr-2"></i>{{ editing|default(false) ? 'Guardar y reenviar a la DEP' : 'Registrar solicitud' }}</button>
         </div>
         {{ form_end(form) }}
+    </div>
+
+    <div class="modal fade" id="coordinadorModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content" style="border-radius:8px;border:0">
+                <div class="modal-header"><h5 class="modal-title"><i class="fas fa-user-plus mr-2"></i>Registrar coordinador</h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
+                <div class="modal-body">
+                    <input type="hidden" id="coordinador-token" value="{{ csrf_token('postgrado_coordinador') }}">
+                    <div id="coordinador-busqueda">
+                        <label for="coordinador-ci">Número de identidad</label>
+                        <input id="coordinador-ci" class="form-control" maxlength="11" inputmode="numeric" placeholder="11 dígitos">
+                        <small class="text-muted">La información personal se consultará en la FUC.</small>
+                    </div>
+                    <div id="coordinador-datos" style="display:none">
+                        <div class="alert alert-info py-2"><strong id="coordinador-nombre"></strong></div>
+                        <div class="form-group"><label for="coordinador-email">Correo electrónico</label><input id="coordinador-email" type="email" class="form-control"></div>
+                        <div class="form-group mb-0"><label for="coordinador-telefono">Teléfono</label><input id="coordinador-telefono" class="form-control"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="coordinador-buscar"><i class="fas fa-search mr-1"></i>Buscar en FUC</button>
+                    <button type="button" class="btn btn-primary" id="coordinador-guardar" style="display:none"><i class="fas fa-save mr-1"></i>Registrar y seleccionar</button>
+                </div>
+            </div>
+        </div>
     </div>
 
 {% endblock %}
@@ -337,6 +369,43 @@
             } else {
                 $status.text('Ningún PDF seleccionado').removeClass('has-file');
             }
+        });
+        $('#coordinador-buscar').on('click', function () {
+            var $button = $(this), ci = $('#coordinador-ci').val().trim();
+            $button.prop('disabled', true);
+            $.post('{{ path('app_solicitud_programa_coordinador_buscar_fuc') }}', {ci: ci, _token: $('#coordinador-token').val()})
+                .done(function (data) {
+                    if (data.existing) {
+                        var option = new Option(data.name, data.id, true, true);
+                        $('#solicitud_programa_coordinadorPersona').append(option).trigger('change');
+                        $('#coordinadorModal').modal('hide');
+                        toastr.success('La persona ya estaba registrada y fue seleccionada.');
+                        return;
+                    }
+                    $('#coordinador-nombre').text(data.name);
+                    $('#coordinador-busqueda,#coordinador-buscar').hide();
+                    $('#coordinador-datos,#coordinador-guardar').show();
+                })
+                .fail(function (xhr) { toastr.error((xhr.responseJSON && xhr.responseJSON.message) || 'No fue posible consultar la FUC.'); })
+                .always(function () { $button.prop('disabled', false); });
+        });
+        $('#coordinador-guardar').on('click', function () {
+            var $button = $(this);
+            $button.prop('disabled', true);
+            $.post('{{ path('app_solicitud_programa_coordinador_registrar') }}', {_token: $('#coordinador-token').val(), email: $('#coordinador-email').val(), telefono: $('#coordinador-telefono').val()})
+                .done(function (data) {
+                    var option = new Option(data.name, data.id, true, true);
+                    $('#solicitud_programa_coordinadorPersona').append(option).trigger('change');
+                    $('#coordinadorModal').modal('hide');
+                    toastr.success('Persona registrada y seleccionada como coordinador.');
+                })
+                .fail(function (xhr) { toastr.error((xhr.responseJSON && xhr.responseJSON.message) || 'No fue posible registrar la persona.'); })
+                .always(function () { $button.prop('disabled', false); });
+        });
+        $('#coordinadorModal').on('hidden.bs.modal', function () {
+            $('#coordinador-ci,#coordinador-email,#coordinador-telefono').val('');
+            $('#coordinador-datos,#coordinador-guardar').hide();
+            $('#coordinador-busqueda,#coordinador-buscar').show();
         });
         actualizarSolicitudNormativa();
     </script>
