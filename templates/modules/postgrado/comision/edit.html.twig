@@ -5,7 +5,7 @@
 {% block stylesheets %}
     {{ parent() }}
     <style>
-        .card-luxury { border-radius: 12px; border: none; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border-top: 4px solid #134679; margin-bottom: 1.5rem; }
+        .card-luxury { border-radius: 6px; border: 1px solid #dbe3ea; box-shadow: none; margin-bottom: 1.5rem; }
         .card-luxury .card-header { background-color: #fff; border-bottom: 1px solid #f1f5f9; padding: 15px 24px; }
         .card-luxury .card-title { color: #1a2e44; font-weight: 700; font-size: 1.05rem; margin: 0; }
         .label-icon { color: #134679; margin-right: 6px; opacity: 0.8; }
@@ -34,6 +34,15 @@
         .btn-action-warning:hover { background: #ca8a04; transform: translateY(-1px); }
         .btn-action-danger { background: #ef4444; }
         .btn-action-danger:hover { background: #dc2626; transform: translateY(-1px); }
+        .oe-intro{color:#64748b;font-size:.84rem;margin:4px 0 0}
+        .oe-section{padding:14px 24px 8px;border-top:1px solid #e5eaf0;background:#f8fafc}
+        .oe-section h4{font-size:.92rem;font-weight:600;color:#263746;margin:0}
+        .oe-section p{font-size:.78rem;color:#64748b;margin:3px 0 0}
+        .oe-associate{background:#fff;color:#134679;border:1px solid #134679;border-radius:5px;padding:8px 15px;font-weight:600}
+        .oe-associate:hover{background:#eef4f9;color:#0f3560}
+        .oe-footer{display:flex;justify-content:flex-end;gap:10px;align-items:center;border-top:1px solid #e5eaf0;background:#fff}
+        .oe-cancel{background:#fff;color:#475569!important;border:1px solid #cbd5e1;border-radius:5px;padding:9px 18px;font-weight:600}
+        .btn-fs-submit{border-radius:5px;box-shadow:none!important;transform:none!important}
     </style>
 {% endblock %}
 
@@ -41,7 +50,7 @@
 
     <div class="card card-luxury">
         <div class="card-header d-flex align-items-center">
-            <h3 class="card-title text-bold">Modificar comisión</h3>
+            <div><h3 class="card-title">Modificar comisión evaluadora</h3><p class="oe-intro">Actualice sus datos generales y la composición del equipo evaluador.</p></div>
         </div>
         <!-- /.card-header -->
         {{ form_start(form) }}
@@ -83,10 +92,7 @@
                 </div>
             </div>
         </div>
-        <h6 style="padding-left: 1%" class="mb-0"><b><p style="font-size: 20px; font-weight: bold; margin-top: 5px;">
-                    Miembros</p>
-            </b></h6>
-        <hr style="margin-bottom: 5px;padding-left: 1%">
+        <div class="oe-section"><h4>Personas disponibles</h4><p>Seleccione las personas y asigne su función dentro de la comisión.</p></div>
         <div class="card-body">
             <table class="table config-table table-bordered table-striped dataTable">
                 <thead class="table-custom-header">
@@ -131,8 +137,9 @@
             </table>
         </div>
         <div class="card-footer" style="display: flex; justify-content: flex-end; align-items: center;">
-            <button class="btn btn-primary" id="btn-asociar">Asociar</button>
+            <button class="oe-associate" id="btn-asociar"><i class="fas fa-user-plus mr-2"></i>Incorporar seleccionados</button>
         </div>
+        <div class="oe-section"><h4>Integrantes actuales</h4><p>Composición vigente de la comisión evaluadora.</p></div>
         <div class="card-body">
             <table id="tbl-asociados" class="table config-table table-bordered table-striped dataTable">
                 <thead class="table-custom-header">
@@ -174,10 +181,9 @@
         </div>
 
 
-        <div class="card-footer" style="display: flex; justify-content: flex-end; align-items: center;">
-            <a class="btn btn-danger mr-2 btn-cancel" data-url="{{ path('app_comision_index') }}" data-title=""
-               data-content="¿Está seguro que desea realizar la acción?" type="button">Cancelar</a>
-            <button class="btn-fs-submit">Aceptar</button>
+        <div class="card-footer oe-footer">
+            <a class="oe-cancel" href="{{ path('app_comision_index') }}"><i class="fas fa-arrow-left mr-2"></i>Volver</a>
+            <button class="btn-fs-submit"><i class="fas fa-save mr-2"></i>Guardar cambios</button>
         </div>
         {{ form_end(form) }}
     </div>
