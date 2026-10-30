@@ -19,8 +19,9 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\ExpressionLanguage\Expression;
 
-#[IsGranted('ROLE_COPEP_VOTAR')]
+#[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_COPEP_VOTAR')"))]
 #[Route('/postgrado/copep/participacion')]
 class CopepParticipacionController extends AbstractController
 {
@@ -31,12 +32,14 @@ class CopepParticipacionController extends AbstractController
         SolicitudProgramaRepository $programas,
         SolicitudProgramaVotacionRepository $votos,
     ): Response {
-        $miembro = $this->miembroActual($personas, $miembros);
+        $miembro = $this->buscarMiembroActual($personas, $miembros);
         $pendientes = $this->soloPosgrado($programas->findBy(['estadoPrograma' => 4], ['fechaPresentacion' => 'ASC']));
         $aprobados = $this->soloPosgrado($programas->findBy(['estadoPrograma' => 7], ['fechaDecision' => 'DESC'], 100));
         $votosPropios = [];
-        foreach ($votos->findBy(['miembrosCopep' => $miembro]) as $voto) {
-            $votosPropios[$voto->getSolicitudPrograma()->getId()] = $voto;
+        if ($miembro) {
+            foreach ($votos->findBy(['miembrosCopep' => $miembro]) as $voto) {
+                $votosPropios[$voto->getSolicitudPrograma()->getId()] = $voto;
+            }
         }
 
         return $this->render('modules/postgrado/copep/participacion/index.html.twig', [
@@ -56,12 +59,12 @@ class CopepParticipacionController extends AbstractController
         SolicitudProgramaPresencialidadRepository $presencialidades,
         SolicitudProgramaDocumentoRepository $documentos,
     ): Response {
-        $miembro = $this->miembroActual($personas, $miembros);
+        $miembro = $this->buscarMiembroActual($personas, $miembros);
         if (!in_array($solicitudPrograma->getEstadoPrograma()?->getId(), [4, 5, 6, 7], true)) {
             throw $this->createAccessDeniedException('El expediente todavía no ha sido elevado a la COPEP.');
         }
         $todos = $votos->findBy(['solicitudPrograma' => $solicitudPrograma], ['creado' => 'ASC']);
-        $propio = $votos->findOneBy(['solicitudPrograma' => $solicitudPrograma, 'miembrosCopep' => $miembro]);
+        $propio = $miembro ? $votos->findOneBy(['solicitudPrograma' => $solicitudPrograma, 'miembrosCopep' => $miembro]) : null;
         $modalidades = array_map(static fn ($item) => $item->getPresencialidadPrograma()->getNombre(), $presencialidades->findBy(['solicitudPrograma' => $solicitudPrograma]));
 
         return $this->render('modules/postgrado/copep/participacion/revisar.html.twig', [
@@ -73,6 +76,7 @@ class CopepParticipacionController extends AbstractController
             'presencialidades' => implode(', ', $modalidades),
             'documentos' => $documentos->findBy(['solicitudPrograma' => $solicitudPrograma, 'vigente' => true], ['creado' => 'ASC']),
             'cerrada' => $solicitudPrograma->getEstadoPrograma()?->getId() !== 4,
+            'puede_votar' => $miembro !== null,
         ]);
     }
 
@@ -138,13 +142,18 @@ class CopepParticipacionController extends AbstractController
 
     private function miembroActual(PersonaRepository $personas, MiembrosCopepRepository $miembros)
     {
-        $persona = $personas->findOneBy(['usuario' => $this->getUser()?->getId()]);
-        $id = $persona ? $miembros->getMiembroCopepDadoIdPersona($persona->getId()) : null;
-        $miembro = $id ? $miembros->find($id) : null;
+        $miembro = $this->buscarMiembroActual($personas, $miembros);
         if (!$miembro) {
             throw $this->createAccessDeniedException('El usuario no integra la COPEP activa.');
         }
         return $miembro;
+    }
+
+    private function buscarMiembroActual(PersonaRepository $personas, MiembrosCopepRepository $miembros)
+    {
+        $persona = $personas->findOneBy(['usuario' => $this->getUser()?->getId()]);
+        $id = $persona ? $miembros->getMiembroCopepDadoIdPersona($persona->getId()) : null;
+        return $id ? $miembros->find($id) : null;
     }
 
     private function soloPosgrado(array $programas): array

@@ -16,7 +16,8 @@
     <div class="col-12 col-lg-5"><div class="cv-card"><div class="cv-head"><h1>Estado de la votación</h1></div><div class="cv-body">
         {% set emitidos=votos|length %}<div class="d-flex justify-content-between mb-2"><span>{{ emitidos }} votos emitidos</span><span>{{ total_miembros }} integrantes</span></div><div class="cv-progress mb-3"><span style="width:{{ total_miembros ? (emitidos*100/total_miembros)|round : 0 }}%"></span></div>
         {% if not cerrada %}
-            {% if voto_propio %}<div class="alert alert-info mb-0">Su voto {{ voto_propio.voto ? 'favorable' : 'no favorable' }} fue registrado y es definitivo.</div>
+            {% if not puede_votar %}<div class="alert alert-secondary mb-0">Vista de supervisión administrativa. Solo los integrantes de la COPEP activa pueden votar.</div>
+            {% elseif voto_propio %}<div class="alert alert-info mb-0">Su voto {{ voto_propio.voto ? 'favorable' : 'no favorable' }} fue registrado y es definitivo.</div>
             {% else %}<p class="cv-note">El voto es definitivo. La identidad y decisión de cada integrante se mostrarán cuando cierre la votación.</p><div class="cv-choice">
                 <form method="post" action="{{ path('app_copep_participacion_votar',{id:solicitudPrograma.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('copep_voto_'~solicitudPrograma.id) }}"><input type="hidden" name="voto" value="1"><button class="cv-yes" type="submit"><i class="fas fa-check mr-1"></i>Favorable</button></form>
                 <form method="post" action="{{ path('app_copep_participacion_votar',{id:solicitudPrograma.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('copep_voto_'~solicitudPrograma.id) }}"><input type="hidden" name="voto" value="0"><button class="cv-no" type="submit"><i class="fas fa-times mr-1"></i>No favorable</button></form>
