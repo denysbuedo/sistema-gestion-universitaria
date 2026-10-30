@@ -35,7 +35,10 @@ class UserFormType extends AbstractType
                 'invalid_message' => 'Este valor no es válido.',
                 'choice_label' => 'nombre',
                 'query_builder' => function (EntityRepository $er) {
-                    return $er->createQueryBuilder('r')->orderBy('r.nombre', 'ASC');
+                    return $er->createQueryBuilder('r')
+                        ->andWhere('r.activo = :activo')
+                        ->setParameter('activo', true)
+                        ->orderBy('r.nombre', 'ASC');
                 },
                 'placeholder' => 'Seleccione',
                 'empty_data' => null,
