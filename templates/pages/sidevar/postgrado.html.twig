@@ -38,6 +38,15 @@
             </li>
         {% endif %}
 
+        {% if hasRoles('ROLE_COPEP_VOTAR') %}
+            <li class="nav-item">
+                <a href="{{ path('app_copep_participacion_index') }}" class="nav-link nav-link-menu">
+                    <i class="nav-icon fas fa-vote-yea"></i>
+                    <p>Mi trabajo en la COPEP</p>
+                </a>
+            </li>
+        {% endif %}
+
         {% if hasRoles('ROLE_GEST_COPEP') or hasRoles('ROLE_GEST_COMISION') or hasRoles('ROLE_GEST_ROLESPOS') %}
             <li class="nav-item">
                 <a href="#"

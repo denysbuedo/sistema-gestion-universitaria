@@ -1,0 +1,29 @@
+{% extends 'baseAdmin.html.twig' %}
+{% block title %}Revisión de expediente por la COPEP{% endblock %}
+{% block stylesheets %}{{ parent() }}<style>
+    .cv-card{background:#fff;border:1px solid #dbe3ea;border-radius:6px;box-shadow:none;margin-bottom:16px}.cv-head{padding:17px 22px;border-bottom:1px solid #e5eaf0}.cv-head h1{font-size:18px;font-weight:600;color:#173f68;margin:0}.cv-body{padding:20px 22px}.cv-progress{height:8px;background:#e8edf2;border-radius:4px;overflow:hidden}.cv-progress span{display:block;height:100%;background:#134679}.cv-choice{display:flex;gap:12px}.cv-choice form{flex:1}.cv-choice button{width:100%;border-radius:5px;padding:12px 16px;font-weight:600;background:#fff}.cv-yes{border:1px solid #287a4b;color:#287a4b}.cv-no{border:1px solid #a33a3a;color:#a33a3a}.cv-back{display:inline-flex;border:1px solid #cbd5e1;color:#475569;border-radius:5px;padding:8px 14px;font-weight:600}.cv-vote-row{display:flex;justify-content:space-between;border-bottom:1px solid #edf1f4;padding:9px 0}.cv-note{font-size:13px;color:#64748b}
+</style>{% endblock %}
+{% block body %}
+<div class="mb-3"><a class="cv-back" href="{{ path('app_copep_participacion_index') }}"><i class="fas fa-arrow-left mr-2"></i>Volver a mi bandeja</a></div>
+<div class="cv-card"><div class="cv-head"><h1>Revisión y decisión de la COPEP</h1></div>{{ include('modules/postgrado/solicitud_programa/info_comun.html.twig',{solicitudPrograma:solicitudPrograma,presencialidades:presencialidades}) }}</div>
+<div class="row">
+    <div class="col-12 col-lg-7"><div class="cv-card"><div class="cv-head"><h1>Documentación para la decisión</h1></div><div class="cv-body">
+        <p class="cv-note">Revise el programa, las evidencias vigentes y el dictamen técnico antes de emitir su decisión.</p>
+        {% for documento in documentos %}<a class="btn btn-outline-primary mr-2 mb-2" target="_blank" rel="noopener" href="/{{ documento.ruta|trim('/') }}"><i class="fas fa-file-pdf mr-1"></i>{{ documento.tipo|replace({'_':' '})|title }}</a>{% endfor %}
+        {% if documentos is empty and solicitudPrograma.docPrograma %}<a class="btn btn-outline-primary mr-2 mb-2" target="_blank" rel="noopener" href="/uploads/postgrado/solicitud_programa/{{ solicitudPrograma.docPrograma }}"><i class="fas fa-file-pdf mr-1"></i>Programa presentado</a>{% endif %}
+        {% if solicitudPrograma.dictamenFinal %}<a class="btn btn-outline-primary mb-2" target="_blank" rel="noopener" href="/uploads/postgrado/solicitud_programa/dictamen_general/{{ solicitudPrograma.dictamenFinal }}"><i class="fas fa-file-pdf mr-1"></i>Dictamen técnico</a>{% endif %}
+    </div></div></div>
+    <div class="col-12 col-lg-5"><div class="cv-card"><div class="cv-head"><h1>Estado de la votación</h1></div><div class="cv-body">
+        {% set emitidos=votos|length %}<div class="d-flex justify-content-between mb-2"><span>{{ emitidos }} votos emitidos</span><span>{{ total_miembros }} integrantes</span></div><div class="cv-progress mb-3"><span style="width:{{ total_miembros ? (emitidos*100/total_miembros)|round : 0 }}%"></span></div>
+        {% if not cerrada %}
+            {% if voto_propio %}<div class="alert alert-info mb-0">Su voto {{ voto_propio.voto ? 'favorable' : 'no favorable' }} fue registrado y es definitivo.</div>
+            {% else %}<p class="cv-note">El voto es definitivo. La identidad y decisión de cada integrante se mostrarán cuando cierre la votación.</p><div class="cv-choice">
+                <form method="post" action="{{ path('app_copep_participacion_votar',{id:solicitudPrograma.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('copep_voto_'~solicitudPrograma.id) }}"><input type="hidden" name="voto" value="1"><button class="cv-yes" type="submit"><i class="fas fa-check mr-1"></i>Favorable</button></form>
+                <form method="post" action="{{ path('app_copep_participacion_votar',{id:solicitudPrograma.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('copep_voto_'~solicitudPrograma.id) }}"><input type="hidden" name="voto" value="0"><button class="cv-no" type="submit"><i class="fas fa-times mr-1"></i>No favorable</button></form>
+            </div>{% endif %}
+        {% else %}
+            <div class="mb-2 font-weight-bold">Votación cerrada</div>{% for voto in votos %}<div class="cv-vote-row"><span>{{ voto.miembrosCopep.miembro.primerNombre }} {{ voto.miembrosCopep.miembro.primerApellido }}</span><strong>{{ voto.voto ? 'Favorable' : 'No favorable' }}</strong></div>{% else %}<span class="text-muted">Sin votos registrados.</span>{% endfor %}
+        {% endif %}
+    </div></div></div>
+</div>
+{% endblock %}
