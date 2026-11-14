@@ -39,7 +39,7 @@ class ModeloController extends AbstractController
     {
         try {
             $entidad = new Modelo();
-            $form = $this->createForm(ModeloType::class, $entidad, ['action' => 'registrar']);
+            $form = $this->createForm(ModeloType::class, $entidad, ['action' => $this->generateUrl('app_modelo_registrar')]);
             $form->handleRequest($request);
             if ($form->isSubmitted() && $form->isValid()) {
                 $modeloRepository->add($entidad, true);
@@ -67,7 +67,7 @@ class ModeloController extends AbstractController
     public function modificar(Request $request, Modelo $modelo, ModeloRepository $modeloRepository)
     {
         try {
-            $form = $this->createForm(ModeloType::class, $modelo, ['action' => 'modificar']);
+            $form = $this->createForm(ModeloType::class, $modelo, ['action' => $this->generateUrl('app_modelo_modificar', ['id' => $modelo->getId()])]);
             $form->handleRequest($request);
 
             if ($form->isSubmitted() && $form->isValid()) {

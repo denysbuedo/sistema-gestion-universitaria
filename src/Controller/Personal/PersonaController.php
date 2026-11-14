@@ -167,6 +167,15 @@ class PersonaController extends AbstractController
 
             $estructura = $estructuraRepository->find($request->request->all()['persona']['estructura']);
             $persona->setEstructura($estructura);
+            $entidadPersona = $estructura;
+            $visitadas = [];
+            while ($entidadPersona && !$entidadPersona->getEsEntidad() && !isset($visitadas[$entidadPersona->getId()])) {
+                $visitadas[$entidadPersona->getId()] = true;
+                $entidadPersona = $entidadPersona->getEstructura();
+            }
+            if ($entidadPersona?->getEsEntidad()) {
+                $persona->setEntidad($entidadPersona);
+            }
             $persona->setCategoriaEstructura($estructura->getCategoriaEstructura());
             $responsabilidad = null;
             if (!empty($request->request->all()['persona']['responsabilidad'])) {

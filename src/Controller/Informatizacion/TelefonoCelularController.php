@@ -218,7 +218,7 @@ class TelefonoCelularController extends AbstractController
         }
         $scope->assertCanManage($this->getUser(), $telefono);
         try {
-            $arrayIds = $request->request->get('arrayId');
+            $arrayIds = $request->request->all('arrayId');
             if (is_array($arrayIds)) {
                 foreach ($arrayIds as $value) {
                     $person = $personaRepository->find($value['id_persona']);

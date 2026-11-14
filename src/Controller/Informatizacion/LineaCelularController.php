@@ -250,7 +250,7 @@ class LineaCelularController extends AbstractController
         }
         $scope->assertCanManage($this->getUser(), $linea);
         try {
-            $arrayIds = $request->request->get('arrayId');
+            $arrayIds = $request->request->all('arrayId');
             if (is_array($arrayIds)) {
                 foreach ($arrayIds as $value) {
                     $person = $personaRepository->find($value['id_persona']);
@@ -267,7 +267,7 @@ class LineaCelularController extends AbstractController
             }
             return $this->json('OK');
         } catch (\Exception $exception) {
-            return $this->json(true);
+            return $this->json(['msg' => 'No fue posible asociar las personas seleccionadas.'], Response::HTTP_BAD_REQUEST);
         }
     }
 

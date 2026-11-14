@@ -278,6 +278,9 @@
                         function (data) {
                             HoldOn.close()
                             $(window).attr('location', "{{ path('app_linea_celular_responsable', {'id': lineaCelular.id}) }}")
+                        }).fail(function (xhr) {
+                            HoldOn.close();
+                            toastr.error((xhr.responseJSON || {}).msg || 'No fue posible asociar la persona.');
                         });
                 } else {
                     HoldOn.close()
