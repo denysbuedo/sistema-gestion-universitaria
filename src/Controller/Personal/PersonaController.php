@@ -102,7 +102,16 @@ class PersonaController extends AbstractController
         }
         $datosFuc = $request->getSession()->get('datos_fuc');
         if (empty($datosFuc)) {
-            $this->addFlash('error', 'Error al acceder a la FUC');
+            $this->addFlash('error', 'Primero debe localizar la persona por su número de identidad en la FUC.');
+            if ('responsable_nauta_hogar' === $origin) {
+                return $this->redirectToRoute('app_nauta_hogar_registrar', [], Response::HTTP_SEE_OTHER);
+            }
+            if ('responsable_linea_celular' === $origin && $request->getSession()->has('idLineaCelular')) {
+                return $this->redirectToRoute('app_linea_celular_responsable', ['id' => $request->getSession()->get('idLineaCelular')], Response::HTTP_SEE_OTHER);
+            }
+            if ('responsable_telefono_celular' === $origin && $request->getSession()->has('idTelefonoCelular')) {
+                return $this->redirectToRoute('app_telefono_celular_responsable', ['id' => $request->getSession()->get('idTelefonoCelular')], Response::HTTP_SEE_OTHER);
+            }
             return $this->redirectToRoute('app_persona_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -600,25 +609,50 @@ class PersonaController extends AbstractController
     public function validarFUC(Request $request, Utils $utils, PersonaRepository $personaRepository)
     {
         try {
-            $ci = $request->request->get('ci');
+            $ci = trim((string) $request->request->get('ci'));
 
-            $exist = $personaRepository->findBy(['carnetIdentidad' => $ci]);
-            if (isset($exist[0])) {
-                return $this->json(['msg' => 'La persona que intentan crear ya existe', 'status' => -1]);
-            }
-            $datosFuc = $utils->getPersonaFuc($ci);
-
-            $response = false;
-            $msg = "Error al acceder a la FUC.";
-            if ($datosFuc != false) {
-                $request->getSession()->set('datos_fuc', $datosFuc);
-                $response = true;
-                $msg = null;
+            if (!preg_match('/^\d{11}$/', $ci)) {
+                return $this->json([
+                    'msg' => 'El número de identidad debe contener exactamente 11 dígitos.',
+                    'status' => false,
+                    'reason' => 'invalid_ci',
+                ]);
             }
 
-            return $this->json(['msg' => $msg, 'status' => $response]);
+            $exist = $personaRepository->findOneBy(['carnetIdentidad' => $ci]);
+            if ($exist !== null) {
+                return $this->json([
+                    'msg' => 'La persona ya está registrada en SGU. Regrese a la búsqueda y selecciónela.',
+                    'status' => false,
+                    'reason' => 'already_exists',
+                ]);
+            }
+
+            $result = $utils->consultarPersonaFuc($ci);
+            if ($result['status'] === 'ok') {
+                $request->getSession()->set('datos_fuc', $result['data']);
+                return $this->json(['msg' => null, 'status' => true, 'reason' => 'ok']);
+            }
+
+            if ($result['status'] === 'not_found') {
+                return $this->json([
+                    'msg' => 'La persona no está registrada en la FUC. Verifique el número de identidad o solicite su incorporación a la fuente oficial.',
+                    'status' => false,
+                    'reason' => 'not_found',
+                ]);
+            }
+
+            return $this->json([
+                'msg' => 'La FUC no está disponible en este momento. Intente nuevamente o contacte al administrador si el problema continúa.',
+                'status' => false,
+                'reason' => $result['status'],
+            ], Response::HTTP_SERVICE_UNAVAILABLE);
         } catch (\Exception $exception) {
-            return $this->json(false);
+            return $this->json([
+                'msg' => 'No fue posible completar la consulta a la FUC.',
+                'status' => false,
+                'reason' => 'unexpected_error',
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
 

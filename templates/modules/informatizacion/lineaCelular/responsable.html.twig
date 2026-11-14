@@ -190,7 +190,7 @@
                     const regex = /^[0-9]+$/;
 
                     // Validar que el campo contenga solo números y tenga máximo 11 dígitos
-                    if (nombreInput === '' || !regex.test(nombreInput) || nombreInput.length > 11) {
+                    if (!regex.test(nombreInput) || nombreInput.length !== 11) {
                         // Mostrar mensaje de error si la validación falla
                         document.getElementById('errorNombre').style.display = 'block';
                     } else {
@@ -216,6 +216,10 @@
                                     toastr.error(data.msg);
                                 }
                                 HoldOn.close()
+                            }).fail(function (xhr) {
+                                const data = xhr.responseJSON || {};
+                                toastr.error(data.msg || 'No fue posible consultar la FUC.');
+                                HoldOn.close();
                             });
                     }
                 });

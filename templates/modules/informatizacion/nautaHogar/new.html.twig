@@ -21,7 +21,10 @@ document.addEventListener('DOMContentLoaded',function(){
   $.post('{{ path('app_persona_validar_fuc') }}',{ci:ci}).done(function(data){
    if(data.status==1){window.location='{{ path('app_persona_registrar',{'origin':'responsable_nauta_hogar'}) }}';return;}
    toastr.error(data.msg||'No fue posible consultar la FUC.');button.disabled=false;
-  }).fail(function(){toastr.error('No fue posible consultar la FUC.');button.disabled=false;});
+  }).fail(function(xhr){
+   const data=xhr.responseJSON||{};
+   toastr.error(data.msg||'No fue posible consultar la FUC.');button.disabled=false;
+  });
  });
 });
 </script>{% endblock %}

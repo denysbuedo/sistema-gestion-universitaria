@@ -623,13 +623,26 @@ class Utils
     }
 
 
-    public function getPersonaFuc($ci)
+    /**
+     * Consulta una persona en la FUC sin confundir un resultado vacío con una
+     * indisponibilidad del servicio.
+     */
+    public function consultarPersonaFuc(string $ci): array
     {
+        $ci = trim($ci);
+        if (!preg_match('/^\d{11}$/', $ci)) {
+            return ['status' => 'invalid_ci', 'data' => null];
+        }
+
         $token = $this->autenticarFUC();
+        if (!$token) {
+            return ['status' => 'auth_error', 'data' => null];
+        }
+
         $curl = curl_init();
         $apiFuc = $this->api_fuc_url;
         curl_setopt_array($curl, array(
-            CURLOPT_URL => "$apiFuc/fuc/person/$ci",
+            CURLOPT_URL => "$apiFuc/fuc/person/" . rawurlencode($ci),
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => '',
             CURLOPT_MAXREDIRS => 10,
@@ -645,13 +658,34 @@ class Utils
 
         $response = curl_exec($curl);
         $status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        $curlError = curl_errno($curl);
 
         curl_close($curl);
-        if (!$token || $response === false || $status < 200 || $status >= 300) {
-            return false;
+        if ($response === false || $curlError !== 0) {
+            return ['status' => 'unavailable', 'data' => null];
         }
+        if ($status === 404) {
+            return ['status' => 'not_found', 'data' => null];
+        }
+        if ($status < 200 || $status >= 300) {
+            return ['status' => 'unavailable', 'data' => null];
+        }
+
         $data = json_decode($response, true);
-        return $data[0] ?? false;
+        if (!is_array($data)) {
+            return ['status' => 'invalid_response', 'data' => null];
+        }
+        if (empty($data) || !isset($data[0]) || !is_array($data[0])) {
+            return ['status' => 'not_found', 'data' => null];
+        }
+
+        return ['status' => 'ok', 'data' => $data[0]];
+    }
+
+    public function getPersonaFuc($ci)
+    {
+        $result = $this->consultarPersonaFuc((string) $ci);
+        return $result['status'] === 'ok' ? $result['data'] : false;
 
     }
 
