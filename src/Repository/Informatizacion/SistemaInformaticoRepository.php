@@ -32,9 +32,9 @@ class SistemaInformaticoRepository extends ServiceEntityRepository
 
     public function edit(SistemaInformatico $entity, bool $flush = true): SistemaInformatico
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

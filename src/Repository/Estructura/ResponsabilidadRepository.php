@@ -33,9 +33,9 @@ class ResponsabilidadRepository extends ServiceEntityRepository
 
     public function edit(Responsabilidad $entity, bool $flush = true): Responsabilidad
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

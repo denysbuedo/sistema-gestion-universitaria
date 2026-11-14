@@ -32,9 +32,9 @@ class TipoSistemaRepository extends ServiceEntityRepository
 
     public function edit(TipoSistema $entity, bool $flush = true): TipoSistema
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

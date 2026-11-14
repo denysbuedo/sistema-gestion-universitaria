@@ -32,9 +32,9 @@ class SistemaOperativoRepository extends ServiceEntityRepository
 
     public function edit(SistemaOperativo $entity, bool $flush = true): SistemaOperativo
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

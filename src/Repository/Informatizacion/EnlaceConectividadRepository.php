@@ -32,9 +32,9 @@ class EnlaceConectividadRepository extends ServiceEntityRepository
 
     public function edit(EnlaceConectividad $entity, bool $flush = true): EnlaceConectividad
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

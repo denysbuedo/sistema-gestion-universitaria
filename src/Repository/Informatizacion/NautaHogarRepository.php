@@ -32,9 +32,9 @@ class NautaHogarRepository extends ServiceEntityRepository
 
     public function edit(NautaHogar $entity, bool $flush = true): NautaHogar
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

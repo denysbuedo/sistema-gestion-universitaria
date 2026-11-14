@@ -32,9 +32,9 @@ class TipoConectividadRepository extends ServiceEntityRepository
 
     public function edit(TipoConectividad $entity, bool $flush = true): TipoConectividad
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

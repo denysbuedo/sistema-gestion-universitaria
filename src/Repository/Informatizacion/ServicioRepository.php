@@ -32,9 +32,9 @@ class ServicioRepository extends ServiceEntityRepository
 
     public function edit(Servicio $entity, bool $flush = true): Servicio
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

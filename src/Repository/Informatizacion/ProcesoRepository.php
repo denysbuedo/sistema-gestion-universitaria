@@ -32,9 +32,9 @@ class ProcesoRepository extends ServiceEntityRepository
 
     public function edit(Proceso $entity, bool $flush = true): Proceso
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

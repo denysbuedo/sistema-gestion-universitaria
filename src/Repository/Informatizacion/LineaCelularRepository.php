@@ -32,9 +32,9 @@ class LineaCelularRepository extends ServiceEntityRepository
 
     public function edit(LineaCelular $entity, bool $flush = true): LineaCelular
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;
