@@ -1,6 +1,6 @@
 {% extends 'baseAdmin.html.twig' %}
 
-{% block title %}Adicionar estructura{% endblock %}
+{% block title %}{{ accion == 'duplicar' ? 'Duplicar estructura' : 'Adicionar estructura' }}{% endblock %}
 
 {% block stylesheets %}
     {{ parent() }}
@@ -16,7 +16,8 @@
 
 <div class="card card-luxury">
     <div class="card-header">
-        <h3 class="card-title"><i class="fas fa-sitemap label-icon"></i>Adicionar Estructura {% if not administrador_rrhh and entidad is defined and entidad %}<span class="text-muted font-weight-normal">({{ entidad.siglas|default('') }}) {{ entidad.nombre|default('') }}</span>{% endif %}</h3>
+        <h3 class="card-title"><i class="fas {{ accion == 'duplicar' ? 'fa-copy' : 'fa-sitemap' }} label-icon"></i>{{ accion == 'duplicar' ? 'Duplicar estructura' : 'Adicionar estructura' }} {% if not administrador_rrhh and entidad is defined and entidad %}<span class="text-muted font-weight-normal">({{ entidad.siglas|default('') }}) {{ entidad.nombre|default('') }}</span>{% endif %}</h3>
+        {% if accion == 'duplicar' and estructura_origen is defined %}<small class="text-muted d-block mt-1">Se copiaron los datos de “{{ estructura_origen.nombre }}”. Defina un nombre y siglas únicos y confirme la subordinación.</small>{% endif %}
     </div>
     <!-- /.card-header -->
     {{ form_start(form, {'attr': {'id': 'luxury-form'}}) }}

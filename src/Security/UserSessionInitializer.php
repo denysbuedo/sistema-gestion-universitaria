@@ -49,6 +49,11 @@ final class UserSessionInitializer
             $persona->getPrimerApellido(), $persona->getSegundoApellido(),
         ]))));
         $session->set('responsabilidad_usuario_autenticado', $persona->getResponsabilidad() ? $persona->getResponsabilidad()->getNombre() : null);
+        if (!in_array('ROLE_ADMIN', $user->getRoles(), true) && $persona->getResponsabilidad()?->getNombre()) {
+            // El cargo institucional describe a la persona; los roles solo autorizan
+            // funcionalidades y pueden ser varios simultáneamente.
+            $session->set('rol_usuario_autenticado', $persona->getResponsabilidad()->getNombre());
+        }
         $session->set('entidad_usuario_autenticado', $esAdministradorProceso ? 'Ministerio de Educación Superior' : $persona->getEntidad()?->getNombre());
         $estructura = $persona->getEstructura();
         $session->set('estructura_usuario_autenticado', $estructura ? $estructura->getId() : null);

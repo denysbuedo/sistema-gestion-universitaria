@@ -365,7 +365,15 @@ class EstructuraController extends AbstractController
                 $entidadEstructura = $entidadEstructura->getEstructura();
             }
 
-            $form = $this->createForm(EstructuraType::class, $estructura, ['action' => 'modificar', 'data_choices' => $estructura->getProvincia()->getId(), 'estructuraNegocio' => $estructuraNegocio]);
+            if (!$isAdmin && (!$entidad || !$entidadEstructura || $entidadEstructura->getId() !== $entidad->getId())) {
+                throw $this->createAccessDeniedException('Solo puede modificar estructuras de su universidad.');
+            }
+
+            $form = $this->createForm(EstructuraType::class, $estructura, [
+                'action' => $this->generateUrl('app_estructura_modificar', ['id' => $estructura->getId()]),
+                'data_choices' => $estructura->getProvincia()?->getId() ?? -1,
+                'estructuraNegocio' => $estructuraNegocio,
+            ]);
             $form->handleRequest($request);
 
             if ($form->isSubmitted()) {
@@ -390,8 +398,67 @@ class EstructuraController extends AbstractController
             ]);
         } catch (\Exception $exception) {
             $this->addFlash('error', $exception->getMessage());
-            return $this->redirectToRoute('app_estructura_modificar', ['id' => $estructura], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('app_estructura_modificar', ['id' => $estructura->getId()], Response::HTTP_SEE_OTHER);
         }
+    }
+
+    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_ESTRUCT')"))]
+    #[Route('/{id}/duplicar', name: 'app_estructura_duplicar', methods: ['GET', 'POST'])]
+    public function duplicar(Request $request, Estructura $estructura, PersonaRepository $personaRepository, EstructuraRepository $estructuraRepository, MunicipioRepository $municipioRepository, Utils $utils): Response
+    {
+        $persona = $personaRepository->findOneBy(['usuario' => $this->getUser()->getId()]);
+        $entidad = $persona?->getEntidad();
+        $isAdmin = $this->isGranted('ROLE_ADMIN') || $utils->esAdminRRHH($this->getUser()->getId());
+        $raiz = $estructura;
+        while ($raiz && !$raiz->getEsEntidad()) {
+            $raiz = $raiz->getEstructura();
+        }
+        if (!$isAdmin && (!$entidad || !$raiz || $raiz->getId() !== $entidad->getId())) {
+            throw $this->createAccessDeniedException('Solo puede duplicar estructuras de su universidad.');
+        }
+
+        $copia = (new Estructura())
+            ->setNombre('Copia de ' . $estructura->getNombre())
+            ->setSiglas(null)
+            ->setActivo(true)
+            ->setTipoEstructura($estructura->getTipoEstructura())
+            ->setEstructura($estructura->getEstructura())
+            ->setCategoriaEstructura($estructura->getCategoriaEstructura())
+            ->setNivel($estructura->getNivel())
+            ->setUbicacion($estructura->getUbicacion())
+            ->setEmail($estructura->getEmail())
+            ->setTelefono($estructura->getTelefono())
+            ->setDireccion($estructura->getDireccion())
+            ->setProvincia($estructura->getProvincia())
+            ->setMunicipio($estructura->getMunicipio());
+        $copia->setOrden($estructura->getOrden());
+
+        $estructuraNegocio = $isAdmin ? [] : [$entidad->getId()];
+        $form = $this->createForm(EstructuraType::class, $copia, [
+            'action' => $this->generateUrl('app_estructura_duplicar', ['id' => $estructura->getId()]),
+            'data_choices' => $estructura->getProvincia()?->getId() ?? -1,
+            'estructuraNegocio' => $estructuraNegocio,
+        ]);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $datos = $request->request->all('estructura');
+            $fecha = \DateTime::createFromFormat('d/m/Y', (string) ($datos['fechaActivacion'] ?? ''));
+            if ($fecha) {
+                $copia->setFechaActivacion($fecha);
+            }
+            $copia->setMunicipio($municipioRepository->find($datos['municipio'] ?? null));
+            $estructuraRepository->add($copia, true);
+            $this->addFlash('success', 'La estructura fue duplicada. Revise sus datos y subordinación.');
+            return $this->redirectToRoute('app_estructura_index');
+        }
+
+        return $this->render('modules/estructura/estructura/new.html.twig', [
+            'form' => $form->createView(),
+            'accion' => 'duplicar',
+            'entidad' => $raiz,
+            'administrador_rrhh' => $utils->esAdminRRHH($this->getUser()->getId()),
+            'estructura_origen' => $estructura,
+        ]);
     }
 
     /**

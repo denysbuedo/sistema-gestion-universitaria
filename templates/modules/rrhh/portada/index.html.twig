@@ -188,7 +188,7 @@
 
     {# ── KPI cards fila 1 ─────────────────────────────────── #}
     <div class="row" style="margin-bottom:16px;">
-        <div class="col-12 col-sm-6 col-md-4" style="margin-bottom:16px;">
+        <div class="col-12 col-sm-6 col-lg-3" style="margin-bottom:16px;">
             <div class="kpi-card" style="--sc:#4f46e5">
                 <div class="kpi-icon ki-aprobada"><i class="fas fa-clipboard-list"></i></div>
                 <div class="kpi-body">
@@ -197,7 +197,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-md-4" style="margin-bottom:16px;">
+        <div class="col-12 col-sm-6 col-lg-3" style="margin-bottom:16px;">
             <div class="kpi-card" style="--sc:#059669">
                 <div class="kpi-icon ki-cubierta"><i class="fas fa-user-check"></i></div>
                 <div class="kpi-body">
@@ -206,13 +206,23 @@
                 </div>
             </div>
         </div>
-        <div class="col-12 col-sm-6 col-md-4" style="margin-bottom:16px;">
+        <div class="col-12 col-sm-6 col-lg-3" style="margin-bottom:16px;">
             <div class="kpi-card" style="--sc:#dc2626">
                 <div class="kpi-icon ki-vacantes"><i class="fas fa-user-minus"></i></div>
                 <div class="kpi-body">
                     <div class="kpi-label">Vacantes</div>
                     <div class="kpi-value">{{ vacantes }}</div>
                     <div class="kpi-sub">puestos sin cubrir</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3" style="margin-bottom:16px;">
+            <div class="kpi-card" style="--sc:#496b86">
+                <div class="kpi-icon"><i class="fas fa-venus"></i></div>
+                <div class="kpi-body">
+                    <div class="kpi-label">Personal femenino</div>
+                    <div class="kpi-value">{{ total_fem }}</div>
+                    <div class="kpi-sub">último AE3 disponible</div>
                 </div>
             </div>
         </div>

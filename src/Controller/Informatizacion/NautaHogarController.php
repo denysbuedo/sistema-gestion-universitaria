@@ -81,7 +81,10 @@ class NautaHogarController extends AbstractController
                 throw $this->createAccessDeniedException('La persona seleccionada no está asociada a una universidad.');
             }
             $entidad->setEstructura($institution);
-            $form = $this->createForm(NautaHogarType::class, $entidad, ['action' => 'registrar', 'institution_id' => $institution->getId()]);
+            $form = $this->createForm(NautaHogarType::class, $entidad, [
+                'action' => $this->generateUrl('app_nauta_hogar_registrar_v2', ['id' => $persona->getId()]),
+                'institution_id' => $institution->getId(),
+            ]);
             $form->handleRequest($request);
             if ($form->isSubmitted() && $form->isValid()) {
                 $entidad->setResponsable($persona);

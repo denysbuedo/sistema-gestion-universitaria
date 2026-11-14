@@ -980,6 +980,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
         <div class="p-3 aside-header">
             <button type="button" class="control-close" data-widget="control-sidebar" data-slide="true" aria-label="Cerrar opciones"><i class="fas fa-times" aria-hidden="true"></i></button>
             <img src="{% if  app.session.get('foto_usuario_autenticado') != null %}{{ app.request.getSchemeAndHttpHost() }}/uploads/images/personas/{{ app.session.get('foto_usuario_autenticado') }}{% else %} /assets/images/usuario.png {% endif %}"
+                 onerror="this.onerror=null;this.src='{{ asset('assets/images/usuario.png') }}'"
                  class="img-circle" alt="Usuario autenticado">
             <div class="control-user">
                 <h5 class="control-user-name">{{ app.session.get('nombre_usuario_autenticado') }}</h5>
@@ -1828,6 +1829,14 @@ scratch. This page gets rid of all links and provides the needed markup only.
 
     // Obtener todas las filas de la tabla
     const rows = document.querySelectorAll('.table tbody tr');
+
+    // Una respuesta inválida o un archivo histórico ausente nunca deja una foto rota.
+    document.querySelectorAll('img[src*="/uploads/images/personas/"]').forEach(function (image) {
+        image.addEventListener('error', function () {
+            image.onerror = null;
+            image.src = '{{ asset('assets/images/usuario.png') }}';
+        }, {once: true});
+    });
 
     // Iterar sobre las filas y agregar un evento de clic
     rows.forEach(row => {

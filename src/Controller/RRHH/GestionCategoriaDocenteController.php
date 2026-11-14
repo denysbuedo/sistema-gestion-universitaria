@@ -86,9 +86,6 @@ final class GestionCategoriaDocenteController extends AbstractController
     {
         $connection = $entityManager->getConnection();
         $esAdminRRHH = $utils->esAdminRRHH($this->getUser()->getId());
-        if ($esAdminRRHH) {
-            throw $this->createAccessDeniedException('El registro corresponde a la universidad solicitante.');
-        }
         $entidadId = $personaRepository->findOneBy(['usuario' => $this->getUser()->getId()])?->getEntidad()?->getId();
         $params = [];
         $scope = ' WHERE pe.activo = true';

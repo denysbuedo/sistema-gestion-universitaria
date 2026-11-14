@@ -45,7 +45,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_PERSON')"))]
+#[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_PERSON') or is_granted('ROLE_GEST_LINEA_CELULAR') or is_granted('ROLE_GEST_TELEFONO_CELULAR') or is_granted('ROLE_GEST_NAUTA_HOGAR')"))]
 #[Route('/personal/persona')]
 class PersonaController extends AbstractController
 {
@@ -55,6 +55,7 @@ class PersonaController extends AbstractController
      * @return Response
      */
     #[Route('/', name: 'app_persona_index', methods: ['GET'])]
+    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_PERSON')"))]
     public function index(Request $request, PersonaRepository $personaRepository, ResponsableRepository $responsableRepository, Utils $utils)
     {
         try {
@@ -95,6 +96,10 @@ class PersonaController extends AbstractController
     #[Route('/{origin}/registrar', name: 'app_persona_registrar', methods: ['GET', 'POST'], defaults: ['origin' => 'default'])]
     public function registrar(Utils $utils, TipoOrganizacionRepository $tipoOrganizacionRepository, $origin, ProvinciaRepository $provinciaRepository, OrganizacionRepository $organizacionRepository, SexoRepository $sexoRepository, EntityManagerInterface $em, Request $request, UserPasswordHasherInterface $encoder, PersonaRepository $personaRepository, MunicipioRepository $municipioRepository, EstructuraRepository $estructuraRepository, ResponsabilidadRepository $responsabilidadRepository)
     {
+        $origenesInformatizacion = ['responsable_linea_celular', 'responsable_telefono_celular', 'responsable_nauta_hogar'];
+        if (!$this->isGranted('ROLE_ADMIN') && !$this->isGranted('ROLE_GEST_PERSON') && !in_array($origin, $origenesInformatizacion, true)) {
+            throw $this->createAccessDeniedException('El alta de personas solo está permitida desde el proceso de asignación correspondiente.');
+        }
         $datosFuc = $request->getSession()->get('datos_fuc');
         if (empty($datosFuc)) {
             $this->addFlash('error', 'Error al acceder a la FUC');
@@ -106,27 +111,25 @@ class PersonaController extends AbstractController
 
         $content = $utils->getPersonaFotoFuc($datosFuc['id']);
         $directory = $this->getParameter('kernel.project_dir') . '/public/uploads/images/personas/';
-        $filename = $datosFuc['identidad_numero'] . ".txt";
-        $txtFilename = $filename;
-        $pngFilename = $datosFuc['identidad_numero'] . ".png";
-        // Crear el archivo con el contenido
         $filesystem = new Filesystem();
-        $filesystem->remove($directory . $txtFilename);
-        $filesystem->remove($directory . $pngFilename);
 
         try {
-            if (!$filesystem->exists($directory)) {
-                $filesystem->mkdir($directory, 0700);
+            $imageInfo = is_string($content) && $content !== '' ? @getimagesizefromstring($content) : false;
+            $extensions = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'];
+            $extension = $imageInfo ? ($extensions[$imageInfo[2]] ?? null) : null;
+            if ($extension !== null) {
+                if (!$filesystem->exists($directory)) {
+                    $filesystem->mkdir($directory, 0755);
+                }
+                foreach (['jpg', 'jpeg', 'png', 'gif', 'webp'] as $oldExtension) {
+                    $filesystem->remove($directory . $datosFuc['identidad_numero'] . '.' . $oldExtension);
+                }
+                $photoFilename = $datosFuc['identidad_numero'] . '.' . $extension;
+                $filesystem->dumpFile($directory . $photoFilename, $content);
+                $persona->setFoto($photoFilename);
             }
-            $filesystem->dumpFile($directory . $filename, $content);
-            $filesystem->rename($directory . $txtFilename, $directory . $pngFilename);
-
-            $filesystem->remove($directory . $txtFilename);
-
-            $persona->setFoto($pngFilename);
-
         } catch (IOExceptionInterface $exception) {
-
+            // La foto es opcional: la persona se registra con el avatar institucional.
         }
 
 
@@ -219,6 +222,9 @@ class PersonaController extends AbstractController
                 $em->flush();
                 return $this->redirectToRoute('app_linea_celular_responsable', ['id' => $request->getSession()->get('idLineaCelular')], Response::HTTP_SEE_OTHER);
             }
+            if ('responsable_nauta_hogar' == $origin) {
+                return $this->redirectToRoute('app_nauta_hogar_registrar_v2', ['id' => $persona->getId()], Response::HTTP_SEE_OTHER);
+            }
             if ('ficha_salida' == $origin) {
                 return $this->redirectToRoute('app_ficha_salida_registrar_v2', ['id' => $persona->getId()], Response::HTTP_SEE_OTHER);
             } else {
@@ -260,6 +266,7 @@ class PersonaController extends AbstractController
      * @return Response
      */
     #[Route('/{id}/modificar', name: 'app_persona_modificar', methods: ['GET', 'POST'])]
+    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_PERSON')"))]
     public function modificar(PersonaOrganizacionRepository $personaOrganizacionRepository, TipoOrganizacionRepository $tipoOrganizacionRepository,
                               OrganizacionRepository        $organizacionRepository, UserRepository $userRepository, PlantillaRepository $plantillaRepository,
                               UserPasswordHasherInterface  $encoder, EntityManagerInterface $em, Request $request, Persona $persona, PersonaRepository $personaRepository,
@@ -379,6 +386,7 @@ class PersonaController extends AbstractController
      * @return Response
      */
     #[Route('/{id}/eliminar', name: 'app_persona_eliminar', methods: ['GET'])]
+    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_PERSON')"))]
     public function eliminar(Persona $persona, PersonaRepository $personaRepository, PlantillaRepository $plantillaRepository)
     {
         try {
@@ -411,6 +419,7 @@ class PersonaController extends AbstractController
      * @return Response
      */
     #[Route('/{id}/detail', name: 'app_persona_detail', methods: ['GET', 'POST'])]
+    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_PERSON')"))]
     public function detail(Request $request, Persona $persona, PlantillaRepository $plantillaRepository)
     {
         $plantillas = $plantillaRepository->findBy(['persona' => $persona], ['activo' => 'desc']);
@@ -477,6 +486,7 @@ class PersonaController extends AbstractController
      * @return Response
      */
     #[Route('/{id}/modificar_estructura_responsabilidad', name: 'app_persona_modificar_estructura_responsabilidad', methods: ['GET', 'POST'])]
+    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_PERSON')"))]
     public function modificarEstructuraResponsabiliadd(CategoriaEstructuraRepository $categoriaEstructuraRepository, PlantillaRepository $plantillaRepository, EntityManagerInterface $em, Request $request, Persona $persona, EstructuraRepository $estructuraRepository, ResponsabilidadRepository $responsabilidadRepository)
     {
         $plantilla = new Plantilla();
@@ -523,6 +533,7 @@ class PersonaController extends AbstractController
      * @return Response
      */
     #[Route('/{id}/definir_responsable', name: 'app_persona_definir_responsable', methods: ['GET'])]
+    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_PERSON')"))]
     public function definirResponsable(Request $request, Persona $persona, PersonaRepository $personaRepository, ResponsableRepository $responsableRepository)
     {
         try {
@@ -571,6 +582,7 @@ class PersonaController extends AbstractController
      * @return Response
      */
     #[Route('/exportar_pdf', name: 'app_persona_exportar_pdf', methods: ['GET', 'POST'])]
+    #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_PERSON')"))]
     public function exportarPdf(HandlerFop $handFop, PersonaRepository $personaRepository, Utils $utils)
     {
         $estructurasNegocio = $utils->procesarRolesUsuarioAutenticado($this->getUser()->getId());

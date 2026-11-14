@@ -100,6 +100,12 @@ class PortadaController extends AbstractController
         $ae3Totales  = $latestAE3 ? $ae3Repo->getTotalesGlobales($annoAE3, $mesAE3, $entidadId) : [];
         $ae3Cats     = $latestAE3 ? $ae3Repo->getDistribucionCategorias($annoAE3, $mesAE3, $entidadId) : [];
 
+        // La composición docente pertenece al AE3. Si existe un cierre trimestral,
+        // ese total es el que debe encabezar el tablero (no el dato contractual AE2).
+        if ($latestAE3) {
+            $profTC = (int) ($ae3Cats['prof_tc'] ?? 0);
+        }
+
         $distribCategorias = json_encode([
             ['name' => 'Cuadros Docentes',   'y' => (int)($ae3Cats['docentes']        ?? 0)],
             ['name' => 'Prof. TC',           'y' => (int)($ae3Cats['prof_tc']          ?? 0)],
