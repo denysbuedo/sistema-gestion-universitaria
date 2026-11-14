@@ -11,9 +11,9 @@
 
 </div>
 <div class="row">
-    <div class="col-6">
+    <div class="col-12">
         <h5 class="mb-0"><b>Procesos que impacta:</b> {{ procesos | default('') }}</h5>
-        <h5 class="mb-0"><b>Descripción:</b> {{ item.descripcion | default('') }}</h5>
+        <div class="mt-3"><strong>Descripción:</strong><p class="mb-0 mt-2" style="text-align:justify;overflow-wrap:anywhere;white-space:pre-line">{{ item.descripcion | default('') }}</p></div>
     </div>
 </div>
 
