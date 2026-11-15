@@ -1,6 +1,26 @@
 # Roadmap: estructura y plantilla versionadas
 
-Estado: plan acordado, pendiente de implementación. Fecha: 2026-11-14.
+Estado: implementación local iniciada el 2026-11-15. Despliegue en producción expresamente pendiente de autorización del usuario.
+
+## Avance local y alcance
+
+- Disponible en local: `/rrhh/preparacion-estructura/`, menú Organización institucional → Preparación de estructura inicial. Migración `Version20261115100000` aplicada únicamente a PostgreSQL 127.0.0.1, base gestion_universitaria_real.
+- Director con permiso de estructuras: solo su entidad, marcar lista para revisión. Administrador RRHH o sistema: todas las entidades, marcar lista o devolver a carga. Motivo obligatorio, CSRF y evento transaccional en cada transición. Sin fechas límite comunes ni cierre automático.
+- Esta pantalla no bloquea el organigrama existente ni formaliza una aprobación. Cierre definitivo y reapertura excepcional pendientes junto con la captura inicial y controles de modificación; no deben habilitarse por separado.
+- Verificado: sintaxis PHP, Twig, contenedor y registro de ruta. Pendiente: prueba funcional autenticada de los dos perfiles y denegación de acceso entre entidades.
+
+- Preparada migración aditiva `Version20261115090000`: cabecera de versiones, instantáneas de unidades, cargos y eventos. No copia datos ni modifica tablas vigentes. Pendiente de ejecución y prueba de integración sobre una BD local verificada.
+- Aún pendientes: captura de situación inicial, servicios de propuestas y comparación, interfaz, aprobaciones, documentos y activación. La migración por sí sola no impide editar versiones aprobadas: esas reglas deben implementarse y probarse en el servicio antes de habilitar la interfaz.
+- No se ha aplicado esta migración ni desplegado este bloque en producción.
+
+## Modelos complementarios revisados
+
+Resolución 59/2026, GOC-2026-553-O78, modelos 17 y 17.1 (página 285 del PDF, impresa 2745) y 17.2 (página 286, impresa 2746):
+
+- Modelo 17: REEUP, entidad/unidad/cargo, proponente y aprobador, categoría C/T/A/S/O, cantidad, requisitos y grupo de escala.
+- Modelo 17.1: consolidación jerárquica por unidad, separando cuadros superiores, intermedios y ejecutivos y categorías T/A/S/O.
+- Modelo 17.2: ocupantes, identificación y sexo, requisitos, grupo de escala y conceptos salariales diferenciados (escala, CLA, nocturnidad, maestría/doctorado, años de servicio y otros), además del registro de altas y bajas. Su implementación corresponde al bloque 5; no confundir cantidades de plazas con personas.
+- Rectoría queda confirmada como tipo de unidad organizativa, igual que Dirección o Departamento. Se conserva; la separación entre tipos de entidad y de unidad sigue pendiente.
 
 ## Objetivo
 

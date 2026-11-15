@@ -1,0 +1,24 @@
+{% extends 'baseAdmin.html.twig' %}
+{% block title %}Preparación de la estructura inicial{% endblock %}
+{% block body %}
+{% include 'pages/_luxury_list_styles.html.twig' %}
+<div class="card card-luxury">
+ <div class="card-header d-flex align-items-center"><h3 class="card-title m-0"><i class="fas fa-network-wired mr-2"></i>Preparación de la estructura inicial</h3><a class="btn btn-secondary ml-auto" href="{{ path('app_estructura_index') }}">Ver estructuras</a></div>
+ <div class="card-body">
+  <p>Cada universidad puede completar su organigrama a su ritmo. Cuando esté revisado, márquelo como listo para revisión.</p>
+  <div class="alert alert-light border">Esta etapa no cierra ni aprueba la estructura. El cierre y la captura de la versión inicial se habilitarán junto con las propuestas versionadas.</div>
+  <div class="table-responsive"><table class="table table-bordered"><thead><tr><th>Entidad</th><th>Preparación</th><th>Última observación</th><th>Acción</th></tr></thead><tbody>
+  {% for item in registros %}<tr><td>{{ item.nombre }}</td><td>{{ item.estado == 'en_carga' ? 'En carga inicial' : 'Lista para revisión' }}</td><td>{{ item.observaciones|default('Sin observaciones') }}</td><td>
+   {% if item.estado == 'en_carga' or administrador %}
+   <form method="post" action="{{ path('app_rrhh_preparacion_estructura') }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('preparacion_estructura') }}"><input type="hidden" name="entidad" value="{{ item.id }}">
+    <input type="hidden" name="accion" value="{{ item.estado == 'en_carga' ? 'lista_revision' : 'en_carga' }}">
+    <label for="motivo-{{ item.id }}" class="small">{{ item.estado == 'en_carga' ? 'Observaciones de la revisión' : 'Motivo de devolución a carga' }}</label>
+    <textarea id="motivo-{{ item.id }}" class="form-control mb-2" name="motivo" required maxlength="4000" rows="2"></textarea>
+    <button class="btn btn-primary" type="submit">{{ item.estado == 'en_carga' ? 'Marcar lista para revisión' : 'Devolver a carga' }}</button>
+   </form>{% else %}<span class="text-muted">Pendiente de revisión del administrador de RRHH</span>{% endif %}
+  </td></tr>{% else %}<tr><td colspan="4">No hay entidades disponibles.</td></tr>{% endfor %}
+  </tbody></table></div>
+ </div>
+</div>
+{% endblock %}
