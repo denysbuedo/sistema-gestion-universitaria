@@ -9,9 +9,9 @@
         <div class="card-body px-4">
             <div class="row">
                 <div class="col-md-6 form-group"><label class="required">Profesor o aspirante</label><select name="persona" class="form-control form-control-luxury" required><option value="">Seleccione</option>{% for p in personas %}<option value="{{ p.id }}">{{ p.siglas ? '(' ~ p.siglas ~ ') ' : '' }}{{ p.nombre }}</option>{% endfor %}</select></div>
-                <div class="col-md-6 form-group"><label class="required">Categoría solicitada</label><select name="categoria" class="form-control form-control-luxury" required><option value="">Seleccione</option>{% for c in categorias %}<option value="{{ c.id }}">{{ c.nombre }} — {{ c.requiere_aprobacion_mes ? 'Aprobación MES' : 'Universidad' }}</option>{% endfor %}</select></div>
+                <div class="col-md-6 form-group"><label class="required">Categoría solicitada</label><select id="categoria" name="categoria" class="form-control form-control-luxury" required><option value="">Seleccione</option>{% for c in categorias %}<option value="{{ c.id }}" data-codigo="{{ c.codigo }}">{{ c.nombre }} — {{ c.requiere_aprobacion_mes ? 'Aprobación MES' : 'Universidad' }}</option>{% endfor %}</select></div>
                 <div class="col-md-4 form-group"><label class="required">Fecha de solicitud</label><input type="date" name="fecha_solicitud" value="{{ 'now'|date('Y-m-d') }}" class="form-control form-control-luxury" required></div>
-                <div class="col-md-4 form-group d-flex align-items-center"><div class="custom-control custom-checkbox mt-3"><input type="checkbox" class="custom-control-input" id="es_extranjero" name="es_extranjero" value="1"><label class="custom-control-label" for="es_extranjero">El profesor es extranjero</label></div></div>
+                <div id="extranjero-group" class="col-md-4 form-group d-none align-items-center"><div class="custom-control custom-checkbox mt-3"><input type="checkbox" class="custom-control-input" id="es_extranjero" name="es_extranjero" value="1"><label class="custom-control-label" for="es_extranjero">El profesor es extranjero</label></div></div>
                 <div class="col-md-4 form-group d-none" id="pais-group"><label class="required">País de procedencia</label><select id="pais" name="pais" class="form-control form-control-luxury"><option value="">Seleccione</option>{% for pais in paises %}<option value="{{ pais.id }}">{{ pais.nombre }}</option>{% endfor %}</select></div>
                 <div class="col-md-8 form-group"><label>Observaciones iniciales</label><textarea name="observaciones" rows="3" class="form-control form-control-luxury"></textarea></div>
             </div>
@@ -21,4 +21,21 @@
     </form>
 </div>
 {% endblock %}
-{% block javascripts %}{{ parent() }}<script>document.addEventListener('DOMContentLoaded',function(){var extranjero=document.getElementById('es_extranjero'),grupo=document.getElementById('pais-group'),pais=document.getElementById('pais');function actualizar(){grupo.classList.toggle('d-none',!extranjero.checked);pais.required=extranjero.checked;if(!extranjero.checked){pais.value=''}}extranjero.addEventListener('change',actualizar);actualizar()});</script>{% endblock %}
+{% block javascripts %}{{ parent() }}<script>
+document.addEventListener('DOMContentLoaded',function(){
+ var categoria=document.getElementById('categoria'),extranjero=document.getElementById('es_extranjero'),opcion=document.getElementById('extranjero-group'),grupo=document.getElementById('pais-group'),pais=document.getElementById('pais');
+ function actualizar(){
+  var seleccion=categoria.options[categoria.selectedIndex];
+  var permitido=seleccion&&['PI','PE','DHC'].indexOf(seleccion.dataset.codigo)!==-1;
+  opcion.classList.toggle('d-none',!permitido);opcion.classList.toggle('d-flex',permitido);
+  extranjero.disabled=!permitido;
+  if(!permitido){extranjero.checked=false;}
+  var mostrar=permitido&&extranjero.checked;
+  grupo.classList.toggle('d-none',!mostrar);pais.required=mostrar;pais.disabled=!mostrar;
+  if(!mostrar){pais.value='';}
+ }
+ categoria.addEventListener('change',actualizar);
+ if(window.jQuery){jQuery(categoria).on('change',actualizar);}
+ extranjero.addEventListener('change',actualizar);actualizar();
+});
+</script>{% endblock %}

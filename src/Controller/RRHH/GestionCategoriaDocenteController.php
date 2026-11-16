@@ -116,9 +116,14 @@ final class GestionCategoriaDocenteController extends AbstractController
             $fecha = (string) $request->request->get('fecha_solicitud');
             $personaSeleccionada = array_values(array_filter($personas, static fn (array $p): bool => (int) $p['id'] === $personaId))[0] ?? null;
             $categoriaSeleccionada = array_values(array_filter($categorias, static fn (array $c): bool => (int) $c['id'] === $categoriaId))[0] ?? null;
+            if ($esExtranjero && !in_array($categoriaSeleccionada['codigo'] ?? '', ['PI', 'PE', 'DHC'], true)) {
+                $this->addFlash('error', 'La condición de profesor extranjero solo se admite para Invitado, Emérito y Doctor Honoris Causa.');
+                return $this->render('modules/rrhh/gestion_categoria_docente/new.html.twig', ['personas' => $personas, 'categorias' => $categorias, 'paises' => $paises]);
+            }
+            $fechaValida = \DateTimeImmutable::createFromFormat('!Y-m-d', $fecha);
             $paisValido = !$esExtranjero || array_filter($paises, static fn (array $pais): bool => (int) $pais['id'] === $paisId);
-            if (!$personaSeleccionada || !$categoriaSeleccionada || !$paisValido || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
-                $this->addFlash('error', 'Debe seleccionar una persona, categoría y fecha válidas.');
+            if (!$personaSeleccionada || empty($personaSeleccionada['entidad_id']) || !$categoriaSeleccionada || !$paisValido || !$fechaValida || $fechaValida->format('Y-m-d') !== $fecha) {
+                $this->addFlash('error', 'Debe seleccionar una persona asociada a una entidad, una categoría, un país cuando corresponda y una fecha válidos.');
             } else {
                 $expedienteExistente = $connection->fetchAssociative(<<<'SQL'
                     SELECT p.numero_expediente, c.nombre categoria
