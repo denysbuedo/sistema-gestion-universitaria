@@ -4,6 +4,8 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices/configuration.html#application-related-configuration
 parameters:
+  env(RRHH_INITIAL_STRUCTURE_ENABLED): '0'
+  env(RRHH_TRIBUNALS_ENABLED): '0'
   env(FUC_CLIENT_ID): ''
   env(FUC_CLIENT_SECRET): ''
   env(FUC_USERNAME): ''
@@ -115,6 +117,8 @@ services:
       $fucClientSecret: '%env(FUC_CLIENT_SECRET)%'
       $fucUsername: '%env(FUC_USERNAME)%'
       $fucPassword: '%env(FUC_PASSWORD)%'
+      $initialStructureEnabled: '%env(bool:RRHH_INITIAL_STRUCTURE_ENABLED)%'
+      $tribunalsEnabled: '%env(bool:RRHH_TRIBUNALS_ENABLED)%'
       $interopNotificationsEnabled: '%env(bool:INTEROP_NOTIFICATIONS_ENABLED)%'
       $interopNotificationsTokenEndpoint: '%env(INTEROP_NOTIFICATIONS_TOKEN_ENDPOINT)%'
       $interopNotificationsClientId: '%env(INTEROP_NOTIFICATIONS_CLIENT_ID)%'

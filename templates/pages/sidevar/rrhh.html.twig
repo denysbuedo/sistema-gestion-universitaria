@@ -21,7 +21,7 @@
                         <li class="nav-item"><a href="{{ path('app_rrhh_plantilla_aprobada_index') }}" class="nav-link nav-link-menu"><p>Gestionar plantilla</p></a></li>
                     {% endif %}
                     {% if hasRoles('ROLE_GEST_ESTRUCT') %}
-                        <li class="nav-item"><a href="{{ path('app_rrhh_preparacion_estructura') }}" class="nav-link nav-link-menu"><p>Preparación de estructura inicial</p></a></li>
+                        {% if rrhh_initial_structure_enabled %}<li class="nav-item"><a href="{{ path('app_rrhh_preparacion_estructura') }}" class="nav-link nav-link-menu"><p>Preparación de estructura inicial</p></a></li>{% endif %}
                         <li class="nav-item">
                             <a href="{{ path('app_estructura_index') }}"
                                class="nav-link nav-link-menu">

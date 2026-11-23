@@ -51,6 +51,35 @@ class SecuritySmokeTest extends WebTestCase
         self::assertSelectorExists('input[name="password"]');
     }
 
+    /** @dataProvider pilotDisabledRouteProvider */
+    public function testPilotBlocksNewRrhhRoutesBeforeSchemaAccess(string $method, string $path): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->fixtureAdminUser($client), 'main');
+        $client->request($method, $path);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function pilotDisabledRouteProvider(): iterable
+    {
+        yield ['GET', '/rrhh/preparacion-estructura/'];
+        yield ['POST', '/rrhh/preparacion-estructura/'];
+        yield ['GET', '/rrhh/gestion-categorias-docentes/tribunales'];
+        yield ['GET', '/rrhh/gestion-categorias-docentes/tribunales/nuevo'];
+        yield ['POST', '/rrhh/gestion-categorias-docentes/tribunales/nuevo'];
+        yield ['POST', '/rrhh/gestion-categorias-docentes/expedientes/1/tribunal'];
+    }
+
+    public function testPilotHidesNewRrhhMenu(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->fixtureAdminUser($client), 'main');
+        $client->request('GET', '/rrhh/gestion-categorias-docentes/');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('a[href="/rrhh/preparacion-estructura/"]');
+        self::assertSelectorNotExists('a[href="/rrhh/gestion-categorias-docentes/tribunales"]');
+    }
+
     public function testAnonymousWebAccessIsRedirectedToLogin(): void
     {
         $client = static::createClient();
@@ -137,10 +166,10 @@ class SecuritySmokeTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h3', 'Expedientes para aprobación del MES');
-        self::assertSelectorNotExists('a[href="/rrhh/gestion-categorias-docentes/expedientes/nuevo"]');
+        self::assertSelectorExists('a[href="/rrhh/gestion-categorias-docentes/expedientes/nuevo"]');
 
         $client->request('GET', '/rrhh/gestion-categorias-docentes/expedientes/nuevo');
-        self::assertResponseStatusCodeSame(403);
+        self::assertResponseIsSuccessful();
 
         $client->request('GET', '/rrhh/gestion-categorias-docentes/catalogo');
         self::assertResponseIsSuccessful();

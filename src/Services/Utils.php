@@ -590,6 +590,9 @@ class Utils
             "password" => $this->fucPassword,
             "grant_type" => "password");
         $apiFuc = $this->api_fuc_url;
+        if (strtolower((string) parse_url($apiFuc, PHP_URL_SCHEME)) !== 'https') {
+            return null;
+        }
         $curl = curl_init("$apiFuc/identity/oauth/token");
         curl_setopt($curl, CURLINFO_HEADER_OUT, true);
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
@@ -601,8 +604,9 @@ class Utils
         curl_setopt($curl, CURLOPT_TIMEOUT, 20);
 
 
-// Remove comment if you have a setup that causes ssl validation to fail
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
+        curl_setopt($curl, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
         $postData = "";
 
 //This is needed to properly form post the credentials object
@@ -645,6 +649,10 @@ class Utils
         $apiFuc = $this->api_fuc_url;
         curl_setopt_array($curl, array(
             CURLOPT_URL => "$apiFuc/fuc/person/" . rawurlencode($ci),
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => '',
             CURLOPT_MAXREDIRS => 10,
@@ -694,14 +702,20 @@ class Utils
     public function getPersonaFotoFuc($idPersonaFuc)
     {
         $token = $this->autenticarFUC();
+        if (!$token) { return false; }
         $curl = curl_init();
         $apiFuc = $this->api_fuc_url;
         curl_setopt_array($curl, array(
-            CURLOPT_URL => "$apiFuc/fuc/person/$idPersonaFuc/photo",
+            CURLOPT_URL => "$apiFuc/fuc/person/" . rawurlencode((string) $idPersonaFuc) . '/photo',
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_ENCODING => '',
             CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => 0,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT => 20,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
             CURLOPT_CUSTOMREQUEST => 'GET',

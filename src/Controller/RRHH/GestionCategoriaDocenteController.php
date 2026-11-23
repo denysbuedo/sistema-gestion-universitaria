@@ -18,6 +18,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/rrhh/gestion-categorias-docentes')]
 final class GestionCategoriaDocenteController extends AbstractController
 {
+    public function __construct(private bool $tribunalsEnabled = false) {}
     private const MAX_DOCUMENT_BYTES = 10_485_760;
 
     #[Route('/', name: 'app_rrhh_gestion_categoria_docente_index', methods: ['GET'])]
@@ -222,6 +223,7 @@ final class GestionCategoriaDocenteController extends AbstractController
     #[Route('/tribunales', name: 'app_rrhh_gestion_tribunal_index', methods: ['GET'])]
     public function tribunales(PersonaRepository $personaRepository, Utils $utils, EntityManagerInterface $entityManager): Response
     {
+        if (!$this->tribunalsEnabled) { throw $this->createNotFoundException(); }
         $admin = $utils->esAdminRRHH($this->getUser()->getId());
         $entidad = $personaRepository->findOneBy(['usuario' => $this->getUser()->getId()])?->getEntidad()?->getId();
         $scope = $admin ? '' : ' WHERE t.entidad_id=:entidad';
@@ -234,6 +236,7 @@ final class GestionCategoriaDocenteController extends AbstractController
     #[Route('/tribunales/nuevo', name: 'app_rrhh_gestion_tribunal_nuevo', methods: ['GET', 'POST'])]
     public function nuevoTribunal(Request $request, PersonaRepository $personaRepository, Utils $utils, EntityManagerInterface $entityManager): Response
     {
+        if (!$this->tribunalsEnabled) { throw $this->createNotFoundException(); }
         if ($utils->esAdminRRHH($this->getUser()->getId())) throw $this->createAccessDeniedException('Los tribunales son gestionados por las universidades.');
         $entidad = $personaRepository->findOneBy(['usuario' => $this->getUser()->getId()])?->getEntidad()?->getId();
         if (!$entidad) throw $this->createAccessDeniedException('Su usuario no tiene una entidad asociada.');
@@ -254,6 +257,7 @@ final class GestionCategoriaDocenteController extends AbstractController
     #[Route('/expedientes/{id}/tribunal', name: 'app_rrhh_gestion_categoria_docente_tribunal', methods: ['POST'])]
     public function tribunal(int $id, Request $request, PersonaRepository $personaRepository, Utils $utils, EntityManagerInterface $entityManager): Response
     {
+        if (!$this->tribunalsEnabled) { throw $this->createNotFoundException(); }
         $this->validarCsrf($request, 'tribunal_categoria_' . $id);
         [$proceso, $connection] = $this->procesoUniversidad($id, $personaRepository, $utils, $entityManager);
         $tribunalId = $request->request->getInt('tribunal');

@@ -13,9 +13,11 @@ use Symfony\Component\ExpressionLanguage\Expression;
 #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_ESTRUCT')"))]
 final class PreparacionEstructuraController extends AbstractController
 {
+    public function __construct(private bool $initialStructureEnabled = false) {}
     #[Route('/rrhh/preparacion-estructura/', name: 'app_rrhh_preparacion_estructura', methods: ['GET','POST'])]
     public function index(Request $request, EntityManagerInterface $em): Response
     {
+        if (!$this->initialStructureEnabled) { throw $this->createNotFoundException(); }
         $admin = $this->isGranted('ROLE_ADMIN');
         foreach ($this->getUser()->getUserRoles() as $role) {
             if ($role->getActivo() && $role->getRoleKey() === 'ROL_RRHH') { $admin = true; }
