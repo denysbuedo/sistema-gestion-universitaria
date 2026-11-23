@@ -4,6 +4,10 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices/configuration.html#application-related-configuration
 parameters:
+  env(FUC_CLIENT_ID): ''
+  env(FUC_CLIENT_SECRET): ''
+  env(FUC_USERNAME): ''
+  env(FUC_PASSWORD): ''
   env_config: '%env(ENV_CONFIG)%'
 
   dbname: '%env(DB_NAME)%'
@@ -107,6 +111,10 @@ services:
       $oidcPostLogoutRedirectUri: '%env(OIDC_POST_LOGOUT_REDIRECT_URI)%'
       $oidcExpectedAudience: '%env(OIDC_EXPECTED_AUDIENCE)%'
       $oidcPkceMethod: '%env(OIDC_PKCE_METHOD)%'
+      $fucClientId: '%env(FUC_CLIENT_ID)%'
+      $fucClientSecret: '%env(FUC_CLIENT_SECRET)%'
+      $fucUsername: '%env(FUC_USERNAME)%'
+      $fucPassword: '%env(FUC_PASSWORD)%'
       $interopNotificationsEnabled: '%env(bool:INTEROP_NOTIFICATIONS_ENABLED)%'
       $interopNotificationsTokenEndpoint: '%env(INTEROP_NOTIFICATIONS_TOKEN_ENDPOINT)%'
       $interopNotificationsClientId: '%env(INTEROP_NOTIFICATIONS_CLIENT_ID)%'

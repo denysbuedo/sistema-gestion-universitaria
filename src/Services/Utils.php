@@ -34,7 +34,9 @@ class Utils
     private $container;
 
 
-    public function __construct(RequestStack $requestStack, EntityManagerInterface $em, ContainerBagInterface $container, Connection $connection)
+    public function __construct(RequestStack $requestStack, EntityManagerInterface $em, ContainerBagInterface $container, Connection $connection,
+        private string $fucClientId = '', private string $fucClientSecret = '',
+        private string $fucUsername = '', private string $fucPassword = '')
     {
         $this->base_url = $requestStack->getCurrentRequest()->getSchemeAndHttpHost();
         $this->em = $em;
@@ -578,14 +580,14 @@ class Utils
 
     public function autenticarFUC()
     {
-        $clientId = "infomesclientid";
-        $clientSecrect = "*&*info_mes_&2024&client_secrect^";
-
-        $authcode = $clientId . ':' . $clientSecrect;
+        if ($this->fucClientId === '' || $this->fucClientSecret === '' || $this->fucUsername === '' || $this->fucPassword === '') {
+            return null;
+        }
+        $authcode = $this->fucClientId . ':' . $this->fucClientSecret;
 
         $params = array(
-            "username" => "dirinfo@mes.gob.cu",
-            "password" => "*&*info_mes_&2024&user^",
+            "username" => $this->fucUsername,
+            "password" => $this->fucPassword,
             "grant_type" => "password");
         $apiFuc = $this->api_fuc_url;
         $curl = curl_init("$apiFuc/identity/oauth/token");
