@@ -53,6 +53,35 @@ final class OidcClientTest extends TestCase
         $client->finish('code', 'attacker-state', $start['attempt']);
     }
 
+    /** @dataProvider clockSkewProvider */
+    public function testBoundedClockSkewDoesNotRelaxExpiryOrGlobalJwt(int $ahead, int $expiry, bool $accepted): void
+    {
+        [$privateKey, $jwk] = $this->keyPair();
+        $attempt=['state'=>'state','nonce'=>'nonce','verifier'=>'verifier','createdAt'=>time()];
+        $claims=['iss'=>self::ISSUER,'sub'=>'test-subject','aud'=>'sgu-dev','iat'=>time()+$ahead,
+            'nbf'=>time()+$ahead,'exp'=>time()+$expiry,'nonce'=>'nonce','typ'=>'Bearer'];
+        $token=JWT::encode($claims,$privateKey,'RS256','test-key');
+        $client=$this->client(new MockHttpClient([
+            new MockResponse(json_encode($this->metadata())),
+            new MockResponse(json_encode(['id_token'=>$token,'access_token'=>$token,'refresh_token'=>'refresh'])),
+            new MockResponse(json_encode(['keys'=>[$jwk]])),
+        ]));
+        $before=JWT::$leeway;
+        try {
+            if (!$accepted) { $this->expectException(\Throwable::class); }
+            $identity=$client->finish('code','state',$attempt);
+            self::assertTrue($accepted);
+            self::assertSame('test-subject',$identity['subject']);
+        } finally { self::assertSame($before,JWT::$leeway); }
+    }
+
+    public function clockSkewProvider(): iterable
+    {
+        yield 'within tolerance' => [35,300,true];
+        yield 'excessive skew' => [120,300,false];
+        yield 'expired stays rejected' => [0,-1,false];
+    }
+
     public function testRejectsExpiredAuthorizationAttempt(): void
     {
         $attempt = ['state' => 'state', 'nonce' => 'nonce', 'verifier' => 'verifier', 'createdAt' => time() - 301];

@@ -62,9 +62,9 @@ final class OidcClient
             throw new \RuntimeException('El proveedor de identidad no devolvió todos los tokens requeridos.');
         }
         $jwks = $this->httpClient->request('GET', $metadata['jwks_uri'])->toArray();
-        $claims = (array) JWT::decode($tokens['id_token'], JWK::parseKeySet($jwks));
+        $claims = $this->decodeToken($tokens['id_token'], $jwks);
         $this->validateClaims($claims, $attempt['nonce']);
-        $access = (array) JWT::decode($tokens['access_token'], JWK::parseKeySet($jwks));
+        $access = $this->decodeToken($tokens['access_token'], $jwks);
         $this->validateClaims($access, null);
         if (isset($access['typ']) && !in_array($access['typ'], ['Bearer', 'JWT'], true)) {
             throw new \RuntimeException('El tipo del access token no está permitido.');
@@ -88,7 +88,7 @@ final class OidcClient
             throw new \RuntimeException('No fue posible renovar la sesión institucional.');
         }
         $jwks = $this->httpClient->request('GET', $metadata['jwks_uri'])->toArray();
-        $access = (array) JWT::decode($tokens['access_token'], JWK::parseKeySet($jwks));
+        $access = $this->decodeToken($tokens['access_token'], $jwks);
         $this->validateClaims($access, null);
 
         return [
@@ -122,6 +122,9 @@ final class OidcClient
 
     private function validateClaims(array $claims, ?string $nonce): void
     {
+        if (!isset($claims['exp']) || (int) $claims['exp'] <= time()) {
+            throw new \RuntimeException('El token ha expirado o no tiene expiración.');
+        }
         if (($claims['iss'] ?? null) !== $this->oidcIssuerUrl || empty($claims['sub'])) {
             throw new \RuntimeException('El token no pertenece al emisor configurado.');
         }
@@ -141,5 +144,17 @@ final class OidcClient
     }
 
     private function randomValue(int $bytes = 32): string { return $this->base64Url(random_bytes($bytes)); }
+    private function decodeToken(string $token, array $jwks): array
+    {
+        // Misma tolerancia de 60 segundos que validateClaims aplica a iat.
+        // Se restaura el valor global para no afectar al JWT local de SGU.
+        $previous = JWT::$leeway;
+        try {
+            JWT::$leeway = 60;
+            return (array) JWT::decode($token, JWK::parseKeySet($jwks));
+        } finally {
+            JWT::$leeway = $previous;
+        }
+    }
     private function base64Url(string $value): string { return rtrim(strtr(base64_encode($value), '+/', '-_'), '='); }
 }
