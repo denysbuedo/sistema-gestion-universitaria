@@ -31,6 +31,7 @@ final class OidcAuthenticator extends AbstractAuthenticator
     public function authenticate(Request $request): Passport
     {
         $session = $request->getSession();
+        $session->remove('oidc_failure_diagnostic');
         $attempt = (array) $session->remove('oidc_attempt');
         try {
             $identity = $this->oidc->finish((string) $request->query->get('code'), (string) $request->query->get('state'), $attempt);
@@ -41,6 +42,12 @@ final class OidcAuthenticator extends AbstractAuthenticator
             $session->set('oidc_authenticated', true);
             return new SelfValidatingPassport(new UserBadge($user->getUserIdentifier(), fn () => $user));
         } catch (\Throwable $exception) {
+            // Solo etapas y clases: nunca persistir mensajes del proveedor,
+            // códigos, tokens, parámetros OIDC o identificadores de cuenta.
+            $session->set('oidc_failure_diagnostic', [
+                'stage' => isset($identity) ? 'local_user_resolution' : 'oidc_callback_processing',
+                'exception_class' => get_class($exception),
+            ]);
             throw new AuthenticationException('No se pudo completar la autenticación institucional.', 0, $exception);
         }
     }
@@ -54,7 +61,9 @@ final class OidcAuthenticator extends AbstractAuthenticator
 
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
     {
-        $request->getSession()->getFlashBag()->add('error', 'No se pudo iniciar sesión con la identidad institucional.');
+        $diagnostic = $request->getSession()->get('oidc_failure_diagnostic', []);
+        $reference = ($diagnostic['stage'] ?? null) === 'local_user_resolution' ? 'OIDC_LOCAL_USER' : 'OIDC_CALLBACK';
+        $request->getSession()->getFlashBag()->add('error', 'No se pudo iniciar sesión con la identidad institucional. Referencia: ' . $reference);
         return new RedirectResponse('/login');
     }
 
