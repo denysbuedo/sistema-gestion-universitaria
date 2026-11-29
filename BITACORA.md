@@ -429,3 +429,43 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
   no existen unidades fallidas, errores nuevos ni respuestas 5xx. El respaldo
   verificado está en `/var/backups/sgu-performance-20261022012506` y la release
   previa permanece disponible para reversión.
+
+### 2026-11-29 — Internacionalización en producción
+
+- Autorización: el usuario solicitó desplegar los cambios revisados localmente.
+- Código: `1b757fa5e993`, rama `dev`; no se modificó `main`.
+- Release activa: `/var/www/akademos/releases/20261129-internacionalizacion-1b757fa5e993`.
+- Se unificaron los accesos de Trámites internacionales, Convenios y Economía
+  bajo Internacionalización, con dashboard, menú por subprocesos y configuración común.
+  Se desplegaron los filtros y columnas del listado, formularios de instrumentos,
+  descripción de hasta 2000 caracteres, PDF de hasta 10 MB con progreso al guardar,
+  autoría, nombre original visible e institución responsable de las acciones.
+  El formulario de acciones envía a su propia ruta, sin modificar el instrumento.
+- Se corrigió el error de la consulta periódica de notificaciones cuando falta
+  configuración externa, con integración desactivada por defecto y sin avisos vacíos.
+- Paquete: 21 archivos; manifiesto cotejado contra la versión activa y verificado
+  antes y después del despliegue. SHA-256 del archivo comprimido:
+  `715159051980881e2fee87ab43a237b4c54c10b48b6a75f50b112e9d249505ed`.
+- Respaldo: `/var/backups/akademos/20261129-internacionalizacion-1b757fa5e993`.
+  Incluye dump completo de PostgreSQL, hash verificado, lectura completa con
+  `pg_restore`, referencia a la release anterior y copias protegidas de configuración.
+- Migración `Version20261129010000`: tres columnas opcionales y restricción de
+  valores del responsable; aplicada en transacción como propietario de las tablas,
+  registrada en Doctrine. Se comprobaron iguales cantidades de instrumentos y
+  acciones antes y después. No se alteraron membresías ni datos históricos.
+- Verificación local: 8 pruebas y 84 aserciones; 26 plantillas Twig y YAML válidos.
+  En el servidor: PHP y 24 plantillas válidos; nueve rutas autenticadas respondieron
+  200 mediante el kernel de producción con sesión en memoria y sin escrituras de negocio.
+  Incluye registro, modificación, detalles, acciones, regiones y notificaciones.
+  Se comprobó además el destino del formulario de acciones.
+- Activación: cambio atómico de `current`, caché preparada y recarga de PHP-FPM
+  por OPcache sin comprobación de timestamps. Nginx y PHP-FPM válidos y activos.
+  HTTPS a través de HAProxy con TLS válido: `/healthz` y `/login` 200;
+  `/dashboard` e `/internacionalizacion` sin sesión, y `/oidc/login`, 302 esperados.
+  No se ejecutaron envíos ni altas de prueba en la base productiva.
+- Reversión: restaurar atómicamente `current` a
+  `/var/www/akademos/releases/20261124-piloto-reduniv-3723f93` y recargar PHP-FPM.
+  Las columnas nuevas son compatibles con esa release; no requieren revertir el
+  dump ni borrar datos nuevos. El dump se conserva para recuperación extraordinaria.
+- Las funciones nuevas de estructura y tribunales de RRHH siguen deshabilitadas.
+  La VM anterior no se modificó. Pendiente de revisión visual por el usuario en HTTPS.
