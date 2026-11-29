@@ -22,6 +22,8 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\File;
+use Symfony\Component\Validator\Constraints\Length;
 
 class ConvenioType extends AbstractType
 {
@@ -38,7 +40,7 @@ class ConvenioType extends AbstractType
                 'label' => 'Modalidad',
                 'choice_label' => 'nombre',
                 'query_builder' => function (EntityRepository $er) {
-                    return $er->createQueryBuilder('u')->where('u.activo = true')->orderBy('u.nombre', 'ASC');
+                    return $er->createQueryBuilder('u')->where('u.activo = true')->orderBy('u.nombre', \SortDirection::Ascending);
                 },
                 'placeholder' => 'Seleccione',
                 'empty_data' => null
@@ -48,7 +50,7 @@ class ConvenioType extends AbstractType
                 'label' => 'Región',
                 'choice_label' => 'nombre',
                 'query_builder' => function (EntityRepository $er) {
-                    return $er->createQueryBuilder('u')->where('u.activo = true')->orderBy('u.nombre', 'ASC');
+                    return $er->createQueryBuilder('u')->where('u.activo = true')->orderBy('u.nombre', \SortDirection::Ascending);
                 },
                 'placeholder' => 'Seleccione',
                 'empty_data' => null
@@ -58,7 +60,7 @@ class ConvenioType extends AbstractType
                 'label' => 'Tipo',
                 'choice_label' => 'nombre',
                 'query_builder' => function (EntityRepository $er) {
-                    return $er->createQueryBuilder('u')->where('u.activo = true')->orderBy('u.nombre', 'ASC');
+                    return $er->createQueryBuilder('u')->where('u.activo = true')->orderBy('u.nombre', \SortDirection::Ascending);
                 },
                 'placeholder' => 'Seleccione',
                 'empty_data' => null
@@ -67,13 +69,16 @@ class ConvenioType extends AbstractType
                 'label' => 'Documento',
                 'mapped' => false,
                 'required' => false,
+                'attr' => ['accept' => '.pdf,application/pdf'],
+                'help' => 'Solo PDF. Tamaño máximo: 10 MB.',
+                'constraints' => [new File(maxSize: 10_485_760, mimeTypes: ['application/pdf', 'application/x-pdf'], mimeTypesMessage: 'Solo se aceptan documentos PDF.', maxSizeMessage: 'El documento no puede superar los 10 MB.')],
             ])
             ->add('institucionExtranjera', EntityType::class, [
                 'class' => InstitucionExtranjera::class,
                 'label' => 'Institución extranjera',
                 'choice_label' => 'nombre',
                 'query_builder' => function (EntityRepository $er) {
-                    return $er->createQueryBuilder('u')->where('u.activo = true')->orderBy('u.nombre', 'ASC');
+                    return $er->createQueryBuilder('u')->where('u.activo = true')->orderBy('u.nombre', \SortDirection::Ascending);
                 },
                 'placeholder' => 'Seleccione',
                 'empty_data' => null
@@ -86,7 +91,7 @@ class ConvenioType extends AbstractType
                     return $er->createQueryBuilder('i')
                         ->where('i.activo = true')
                         ->andWhere('i.esEntidad = true')
-                        ->orderBy('i.nombre', 'ASC');
+                        ->orderBy('i.nombre', \SortDirection::Ascending);
                 },
                 'placeholder' => 'Seleccione',
                 'empty_data' => null
@@ -96,7 +101,7 @@ class ConvenioType extends AbstractType
                 'label' => 'País',
                 'choice_label' => 'nombre',
                 'query_builder' => function (EntityRepository $er) {
-                    return $er->createQueryBuilder('u')->where('u.activo = true')->orderBy('u.nombre', 'ASC');
+                    return $er->createQueryBuilder('u')->where('u.activo = true')->orderBy('u.nombre', \SortDirection::Ascending);
                 },
                 'placeholder' => 'Seleccione',
                 'empty_data' => null
@@ -123,6 +128,8 @@ class ConvenioType extends AbstractType
             ->add('descripcion', TextareaType::class, [
                 'label' => 'Descripción',
                 'required' => false,
+                'attr' => ['maxlength' => 2000],
+                'constraints' => [new Length(max: 2000, maxMessage: 'La descripción no puede superar los 2000 caracteres.')],
             ])
             ->add('activo', CheckboxType::class, [
                 'required' => false,

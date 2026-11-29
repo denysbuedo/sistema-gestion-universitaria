@@ -32,7 +32,7 @@ class ConvenioController extends AbstractController
      * @return Response
      */
     #[Route('/', name: 'app_convenio_index', methods: ['GET'])]
-    public function index(Utils $utils, EntityManagerInterface $entityManager, ConvenioRepository $convenioRepository)
+    public function index(Request $request, Utils $utils, EntityManagerInterface $entityManager, ConvenioRepository $convenioRepository)
     {
         // 1. Validar usuario autenticado
         $user = $this->getUser();
@@ -47,14 +47,37 @@ class ConvenioController extends AbstractController
         if (!$isAdmin) {
             $datosEstructuraUsuarioAutenticado = $utils->obtenerDatosEstructuraUsuarioAutenticado($user->getId());
             $idEntidad = $datosEstructuraUsuarioAutenticado['id_entidad'] ?? null;
-            $registros = $convenioRepository->getByIdEntidad($idEntidad);
+            $registros = $idEntidad ? $convenioRepository->getByIdEntidad($idEntidad) : [];
         } else {
             $registros = $convenioRepository->findBy([], ['id' => 'desc']);
         }
 
 
+        $paises = [];
+        $instituciones = [];
+        foreach ($registros as $registro) {
+            if ($pais = $registro->getPais()) {
+                $paises[$pais->getId()] = $pais->getNombre();
+            }
+            if ($institucion = $registro->getInstitucionCubana()) {
+                $instituciones[$institucion->getId()] = trim(($institucion->getSiglas() ? $institucion->getSiglas() . ' — ' : '') . $institucion->getNombre());
+            }
+        }
+        asort($paises, SORT_NATURAL | SORT_FLAG_CASE);
+        asort($instituciones, SORT_NATURAL | SORT_FLAG_CASE);
+        $paisId = $request->query->getInt('pais');
+        $institucionId = $request->query->getInt('institucion');
+        $registros = array_values(array_filter($registros, static function (Convenio $registro) use ($paisId, $institucionId): bool {
+            return (!$paisId || $registro->getPais()?->getId() === $paisId)
+                && (!$institucionId || $registro->getInstitucionCubana()?->getId() === $institucionId);
+        }));
+
         return $this->render('modules/convenio/convenio/index.html.twig', [
             'registros' => $registros,
+            'paises' => $paises,
+            'instituciones' => $instituciones,
+            'paisId' => $paisId,
+            'institucionId' => $institucionId,
             'entidad' => $entityManager->getRepository(Estructura::class)->find($idEntidad),
             'isAdmin' => $isAdmin
         ]);
@@ -77,13 +100,19 @@ class ConvenioController extends AbstractController
                 $entidad->setFechaSuscribe(\DateTime::createFromFormat('d/m/Y', $request->request->all()['convenio']['fechaSuscribe']));
                 $entidad->setFechaCaducidad(\DateTime::createFromFormat('d/m/Y', $request->request->all()['convenio']['fechaCaducidad']));
                 $entidad->setCreadoPor($personaRepository->findOneBy(['usuario' => $this->getUser()]));
+                $entidad->setCreadoPorCuenta($this->getUser()->getUserIdentifier());
 
                 if (($file = $form['documento']->getData()) instanceof \Symfony\Component\HttpFoundation\File\UploadedFile) {
-                    $entidad->setDocumento($storage->storeName($file, 'uploads/convenio/intrumento_juridico/documento'));
+                    $stored = $storage->store($file, 'uploads/convenio/intrumento_juridico/documento');
+                    $entidad->setDocumento(basename($stored['path']));
+                    $entidad->setDocumentoNombreOriginal(mb_substr($stored['originalName'], 0, 255));
                 }
 
                 $convenioRepository->add($entidad, true);
                 $this->addFlash('success', 'El elemento ha sido creado satisfactoriamente.');
+                if ($request->isXmlHttpRequest()) {
+                    return $this->json(['redirect' => $this->generateUrl('app_convenio_index')]);
+                }
                 return $this->redirectToRoute('app_convenio_index', [], Response::HTTP_SEE_OTHER);
             }
 
@@ -91,6 +120,9 @@ class ConvenioController extends AbstractController
                 'form' => $form->createView(),
             ]);
         } catch (\Exception $exception) {
+            if ($request->isXmlHttpRequest()) {
+                return $this->json(['error' => 'No se pudo guardar el instrumento. Revise los datos e inténtelo nuevamente.'], 422);
+            }
             $this->addFlash('error', $exception->getMessage());
             return $this->redirectToRoute('app_convenio_registrar', [], Response::HTTP_SEE_OTHER);
         }
@@ -121,12 +153,16 @@ class ConvenioController extends AbstractController
 
                 if (($file = $form['documento']->getData()) instanceof \Symfony\Component\HttpFoundation\File\UploadedFile) {
                     $convenio->setDocumento($storage->replace($file, 'uploads/convenio/intrumento_juridico/documento', $convenio->getDocumento()));
+                    $convenio->setDocumentoNombreOriginal(mb_substr(basename($file->getClientOriginalName()), 0, 255));
                 }
 
 
                 $convenioRepository->edit($convenio);
 
                 $this->addFlash('success', 'El elemento ha sido actualizado satisfactoriamente.');
+                if ($request->isXmlHttpRequest()) {
+                    return $this->json(['redirect' => $this->generateUrl('app_convenio_index')]);
+                }
                 return $this->redirectToRoute('app_convenio_index', [], Response::HTTP_SEE_OTHER);
             }
 
@@ -135,6 +171,9 @@ class ConvenioController extends AbstractController
                 'convenio' => $convenio
             ]);
         } catch (\Exception $exception) {
+            if ($request->isXmlHttpRequest()) {
+                return $this->json(['error' => 'No se pudo guardar el instrumento. Revise los datos e inténtelo nuevamente.'], 422);
+            }
             $this->addFlash('error', $exception->getMessage());
             return $this->redirectToRoute('app_convenio_index', ['id' => $convenio->getId()], Response::HTTP_SEE_OTHER);
         }
@@ -189,14 +228,16 @@ class ConvenioController extends AbstractController
     {
         try {
             $new = new ConvenioAccion();
-            $form = $this->createForm(ConvenioAccionesType::class, $new, ['action' => 'modificar']);
+            $form = $this->createForm(ConvenioAccionesType::class, $new, [
+                'action' => $this->generateUrl('app_convenio_acciones', ['id' => $convenio->getId()]),
+            ]);
             $form->handleRequest($request);
 
             if ($form->isSubmitted() && $form->isValid()) {
                 $new->setConvenio($convenio);
                 $convenioAccionRepository->add($new, true);
 
-                $this->addFlash('success', 'El elemento ha sido actualizado satisfactoriamente.');
+                $this->addFlash('success', 'La acción ha sido registrada satisfactoriamente.');
                 return $this->redirectToRoute('app_convenio_acciones', ['id' => $convenio->getId()], Response::HTTP_SEE_OTHER);
             }
 

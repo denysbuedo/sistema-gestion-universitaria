@@ -12,6 +12,12 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 class ConvenioAccion extends BaseNomenclator
 {
+    #[ORM\Column(type: 'string', length: 20, nullable: true)]
+    private ?string $responsable = null;
+
+    public function getResponsable(): ?string { return $this->responsable; }
+    public function setResponsable(?string $responsable): void { $this->responsable = $responsable; }
+
 
     #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: Convenio::class)]

@@ -154,6 +154,10 @@ class SecuritySmokeTest extends WebTestCase
         self::assertSelectorExists('#module-search');
         self::assertSelectorExists('[data-module="pregrado formación académica carreras"]');
         self::assertSelectorExists('a[href="/administracion/portada"]');
+        self::assertSelectorCount(1, 'a.process-card[href="/internacionalizacion"]');
+        self::assertSelectorNotExists('a.process-card[href="/tramite/portada"]');
+        self::assertSelectorNotExists('a.process-card[href="/convenio/portada"]');
+        self::assertSelectorNotExists('a.process-card[href="/economia/portada"]');
         self::assertSelectorNotExists('link[href*="fonts.googleapis.com"]');
     }
 
@@ -242,6 +246,138 @@ class SecuritySmokeTest extends WebTestCase
         $client->request('GET', '/administracion/usuario/');
 
         self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testBasicUserCannotAccessInternationalization(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->getOrCreateBasicUser($client), 'main');
+        $client->request('GET', '/internacionalizacion');
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testInternationalizationGroupsTheThreeAreas(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->fixtureAdminUser($client), 'main');
+        $client->request('GET', '/internacionalizacion');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#international-title', 'Internacionalización');
+        self::assertSelectorCount(5, '.international-indicator');
+        self::assertSelectorNotExists('a.international-area');
+        self::assertSelectorCount(3, '[data-international-subprocess]');
+        self::assertSelectorExists('[data-international-subprocess="convenio"] a[href="/convenio/convenio/"]');
+        self::assertSelectorNotExists('nav[aria-label="Internacionalización"] a[href="/internacionalizacion"]');
+        self::assertSelectorExists('[data-international-config] a[href="/convenio/region/"]');
+        self::assertSelectorNotExists('[data-international-subprocess="convenio"] a[href="/convenio/region/"]');
+        self::assertSelectorCount(3, '.international-chart');
+        self::assertSelectorExists('#international-trend');
+    }
+
+    public function testAgreementListProvidesExactSelectFiltersAndSeparateActions(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->fixtureAdminUser($client), 'main');
+        $client->request('GET', '/convenio/convenio/');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('select.no-select2[name="pais"]');
+        self::assertSelectorExists('select.no-select2[name="institucion"]');
+        self::assertSelectorExists('div.convenio-header-actions > a[title="Adicionar"]');
+        self::assertSelectorCount(2, '.convenio-table thead .institution-column');
+
+        $client->request('GET', '/convenio/convenio/?pais=2147483647&institucion=2147483647');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.convenio-table tbody tr');
+    }
+
+    public function testAgreementRegistrationRendersEnabledFieldOnlyOnce(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->fixtureAdminUser($client), 'main');
+        $crawler = $client->request('GET', '/convenio/convenio/registrar');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(1, 'input[name="convenio[activo]"]');
+        self::assertSelectorCount(1, '#convenio_descripcion');
+        self::assertSelectorTextContains('.section-divider:nth-of-type(1)', 'Información General');
+        $html = $client->getResponse()->getContent();
+        self::assertLessThan(strpos($html, 'Instituciones participantes'), strpos($html, 'id="convenio_descripcion"'));
+        self::assertLessThan(strpos($html, 'id="convenio_institucionExtranjera"'), strpos($html, 'id="convenio_pais"'));
+    }
+
+    public function testAgreementUploadValidationAndActionResponsibility(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->fixtureAdminUser($client), 'main');
+        $factory = $client->getContainer()->get('form.factory');
+        $form = $factory->create(\App\Form\Convenio\ConvenioType::class);
+        $validator = $client->getContainer()->get('validator');
+        self::assertCount(1, $validator->validate(str_repeat('a', 2001), $form->get('descripcion')->getConfig()->getOption('constraints')));
+        self::assertCount(0, $validator->validate(str_repeat('a', 2000), $form->get('descripcion')->getConfig()->getOption('constraints')));
+
+        $path = tempnam(sys_get_temp_dir(), 'sgu-pdf-');
+        try {
+            file_put_contents($path, "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n");
+            $constraints = $form->get('documento')->getConfig()->getOption('constraints');
+            $pdf = new \Symfony\Component\HttpFoundation\File\UploadedFile($path, 'convenio.pdf', 'application/pdf', null, true);
+            self::assertCount(0, $validator->validate($pdf, $constraints));
+            file_put_contents($path, 'contenido de texto, no PDF');
+            self::assertGreaterThan(0, count($validator->validate($pdf, $constraints)));
+            $handle = fopen($path, 'wb');
+            fwrite($handle, "%PDF-1.4\n");
+            ftruncate($handle, 10_485_761);
+            fclose($handle);
+            clearstatcache(true, $path);
+            self::assertGreaterThan(0, count($validator->validate($pdf, $constraints)));
+        } finally {
+            unlink($path);
+        }
+
+        $action = $factory->create(\App\Form\Convenio\ConvenioAccionesType::class);
+        $action->get('responsable')->submit('arbitraria');
+        self::assertFalse($action->get('responsable')->isSynchronized());
+        $action = $factory->create(\App\Form\Convenio\ConvenioAccionesType::class);
+        $action->get('responsable')->submit('cubana');
+        self::assertSame('cubana', $action->get('responsable')->getData());
+    }
+
+    public function testAgreementActionIsSavedToItsOwnInstrumentWithoutEditingIt(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->fixtureAdminUser($client), 'main');
+        $em = $client->getContainer()->get(EntityManagerInterface::class);
+        $agreement = new \App\Entity\Convenio\Convenio();
+        $agreement->setNombre('Instrumento prueba de acciones ' . bin2hex(random_bytes(5)));
+        $agreement->setActivo(false);
+        $em->persist($agreement);
+        $em->flush();
+        $id = $agreement->getId();
+        $name = $agreement->getNombre();
+        $em->clear();
+        $url = '/convenio/convenio/' . $id . '/acciones';
+        try {
+            $crawler = $client->request('GET', $url);
+            self::assertSame(200, $client->getResponse()->getStatusCode(), implode(' ', $client->getRequest()->getSession()->getFlashBag()->peek('error')));
+            self::assertSelectorExists('form[name="convenio_acciones"][action="' . $url . '"]');
+            $form = $crawler->selectButton('btn_submit')->form([
+                'convenio_acciones[nombre]' => 'Coordinar intercambio academico',
+                'convenio_acciones[responsable]' => 'ambas',
+            ]);
+            $client->submit($form);
+            self::assertResponseRedirects($url, 303);
+            $client->followRedirect();
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('table tbody', 'Coordinar intercambio academico');
+            self::assertSelectorTextContains('table tbody', 'Ambas instituciones');
+            $em = $client->getContainer()->get(EntityManagerInterface::class);
+            $saved = $em->getRepository(\App\Entity\Convenio\Convenio::class)->find($id);
+            self::assertSame($name, $saved->getNombre());
+            self::assertFalse($saved->getActivo());
+            self::assertSame(1, $em->getRepository(\App\Entity\Convenio\ConvenioAccion::class)->count(['convenio' => $id, 'responsable' => 'ambas']));
+        } finally {
+            $db = $client->getContainer()->get(EntityManagerInterface::class)->getConnection();
+            $db->executeStatement('DELETE FROM convenio.tbr_convenio_accion WHERE convenio_id = ?', [$id]);
+            $db->executeStatement('DELETE FROM convenio.tbd_convenio WHERE id = ?', [$id]);
+        }
     }
 
     public function testLocalAdministratorRoleRemainsAuthoritativeAfterUserRefresh(): void
@@ -429,6 +565,7 @@ class SecuritySmokeTest extends WebTestCase
 
     public function moduleLandingPageProvider(): iterable
     {
+        yield "Internacionalización" => ["/internacionalizacion"];
         yield 'administracion' => ['/administracion/portada'];
         yield 'convenio' => ['/convenio/portada'];
         yield 'cooperacion' => ['/cooperacion/portada'];

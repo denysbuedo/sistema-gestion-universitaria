@@ -7,7 +7,7 @@
     .card-luxury {
         border-radius: 12px;
         border: none;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        box-shadow: none;
         border-top: 4px solid #134679;
         margin-bottom: 1.5rem;
     }
@@ -16,12 +16,12 @@
         border-bottom: 1px solid #f1f5f9;
         padding: 15px 24px;
     }
-    .card-luxury .card-title { color: #1a2e44; font-weight: 700; font-size: 1rem; margin: 0; }
+    .card-luxury .card-title { color: #1a2e44; font-weight: 500; font-size: 1rem; margin: 0; }
     .label-icon { color: #134679; margin-right: 6px; opacity: 0.8; }
 
     .form-label {
         font-size: 0.85rem;
-        font-weight: 700;
+        font-weight: 500;
         color: #4a5568;
         margin-bottom: 8px;
     }
@@ -49,7 +49,7 @@
         margin: 1.5rem 0;
         padding-bottom: 0.5rem;
         color: #134679;
-        font-weight: 700;
+        font-weight: 500;
         font-size: 0.85rem;
         text-transform: uppercase;
         letter-spacing: 1px;
@@ -59,7 +59,7 @@
     .btn-lux-sm {
         padding: 6px 14px;
         border-radius: 6px;
-        font-weight: 700;
+        font-weight: 500;
         font-size: 0.75rem;
         transition: all 0.2s;
         border: none;
@@ -75,6 +75,7 @@
     .btn-lux-outline-danger { background: #fff; border: 1px solid #fecaca; color: #dc2626 !important; }
     .btn-lux-outline-danger:hover { background: #fff5f5; border-color: #feb2b2; }
 
+    #ip_active {padding-top:4px;}
     .estado-toggle { display:inline-flex; border-radius:20px; background:#f1f5f9; padding:3px; gap:2px; }
     .et-opt { padding:4px 14px; border-radius:20px; border:none; font-size:0.75rem; font-weight:700;
               cursor:pointer; background:transparent; color:#94a3b8; display:inline-flex;
@@ -93,7 +94,8 @@
             <h3 class="card-title text-bold"><i class="fas fa-file-signature label-icon"></i>Adicionar Instrumento Jurídico</h3>
         </div>
         
-        {{ form_start(form) }}
+        {{ form_start(form, {'attr': {'class': 'convenio-upload-form'}}) }}
+        {{ form_errors(form) }}
         <div class="card-body p-4">
             <div class="section-divider"><i class="fas fa-info-circle mr-2"></i>Información General</div>
             <div class="row">
@@ -101,6 +103,14 @@
                     {{ form_label(form.nombre, null, {'label_attr': {'class': 'form-label'}}) }}
                     {{ form_widget(form.nombre, {'attr': {'class': 'form-control', 'placeholder': 'Nombre descriptivo del instrumento jurídico'}}) }}
                     {{ form_errors(form.nombre) }}
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-12 form-group">
+                    {{ form_label(form.descripcion, null, {'label_attr': {'class': 'form-label'}}) }}
+                    {{ form_widget(form.descripcion, {'attr': {'class': 'form-control', 'rows': '4'}}) }}
+                    {{ form_errors(form.descripcion) }}
+                    <small class="text-muted description-count" aria-live="polite">Máximo 2000 caracteres.</small>
                 </div>
             </div>
             <div class="row mt-2">
@@ -116,11 +126,7 @@
                 </div>
                 <div id="ip_active" class="col-md-4 form-group">
                     <label class="form-label d-block"><i class="fas fa-toggle-on label-icon"></i>Estado</label>
-                    <input type="checkbox"
-                           id="{{ form.activo.vars.id }}"
-                           name="{{ form.activo.vars.full_name }}"
-                           class="d-none activo-checkbox"
-                           {% if form.activo.vars.data %}checked{% endif %}>
+                    {{ form_widget(form.activo, {'attr': {'class': 'd-none activo-checkbox'}}) }}
                     <div class="estado-toggle" data-cb="{{ form.activo.vars.id }}">
                         <button type="button" class="et-opt et-on{% if form.activo.vars.data %} active{% endif %}">
                             <i class="fas fa-circle"></i> Habilitado
@@ -132,29 +138,32 @@
                 </div>
             </div>
 
-            <div class="section-divider mt-4"><i class="fas fa-university mr-2"></i>Instituciones y Ubicación</div>
+            <div class="section-divider mt-4"><i class="fas fa-university mr-2"></i>Instituciones participantes</div>
             <div class="row">
-                <div class="col-md-6 form-group">
+                <div class="col-md-12 form-group">
                     {{ form_label(form.institucionCubana, null, {'label_attr': {'class': 'form-label'}}) }}
                     {{ form_widget(form.institucionCubana, {'attr': {'class': 'form-control select2'}}) }}
                     {{ form_errors(form.institucionCubana) }}
                 </div>
-                <div class="col-md-6 form-group">
-                    {{ form_label(form.institucionExtranjera, null, {'label_attr': {'class': 'form-label'}}) }}
-                    {{ form_widget(form.institucionExtranjera, {'attr': {'class': 'form-control select2'}}) }}
-                    {{ form_errors(form.institucionExtranjera) }}
-                </div>
             </div>
-            <div class="row mt-2">
-                <div class="col-md-6 form-group">
-                    {{ form_label(form.region, null, {'label_attr': {'class': 'form-label'}}) }}
+            <p class="text-muted small mb-3">Seleccione el país de la institución extranjera para consultar las instituciones disponibles.</p>
+            <div class="row">
+                <div class="col-md-4 form-group">
+                    {{ form_label(form.region, 'Región de la contraparte', {'label_attr': {'class': 'form-label'}}) }}
                     {{ form_widget(form.region, {'attr': {'class': 'form-control select2'}}) }}
                     {{ form_errors(form.region) }}
                 </div>
-                <div class="col-md-6 form-group">
-                    {{ form_label(form.pais, null, {'label_attr': {'class': 'form-label'}}) }}
+                <div class="col-md-8 form-group">
+                    {{ form_label(form.pais, 'País de la institución extranjera', {'label_attr': {'class': 'form-label'}}) }}
                     {{ form_widget(form.pais, {'attr': {'class': 'form-control select2'}}) }}
                     {{ form_errors(form.pais) }}
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-12 form-group">
+                    {{ form_label(form.institucionExtranjera, null, {'label_attr': {'class': 'form-label'}}) }}
+                    {{ form_widget(form.institucionExtranjera, {'attr': {'class': 'form-control select2'}}) }}
+                    {{ form_errors(form.institucionExtranjera) }}
                 </div>
             </div>
 
@@ -187,15 +196,12 @@
                         <label class="custom-file-label" for="convenio_documento">Seleccionar archivo...</label>
                     </div>
                     {{ form_errors(form.documento) }}
+                    <small class="d-block text-muted mt-2">Solo PDF · Máximo 10 MB.</small>
+                    <div class="document-selection small mt-2" role="status" aria-live="polite"></div>
+                    <div class="document-progress mt-2" hidden><progress max="100" value="0" style="width:100%" aria-label="Progreso de carga"></progress><span class="small document-progress-label"></span></div>
                 </div>
             </div>
-            <div class="row mt-3">
-                <div class="col-12 form-group">
-                    {{ form_label(form.descripcion, null, {'label_attr': {'class': 'form-label'}}) }}
-                    {{ form_widget(form.descripcion, {'attr': {'class': 'form-control', 'rows': '4'}}) }}
-                    {{ form_errors(form.descripcion) }}
-                </div>
-            </div>
+
         </div>
         <div class="card-footer bg-white p-4 d-flex justify-content-end gap-3" style="gap: 10px;">
             <a class="btn-lux-sm btn-lux-outline-danger mr-2 btn-cancel" 
@@ -213,6 +219,7 @@
 {% endblock %}
 
 {% block javascripts %}
+    {% include 'modules/convenio/convenio/upload-script.html.twig' %}
     <script>
         $(document).ready(function() {
             // Pill toggle activo/desactivo
@@ -230,7 +237,7 @@
             
             $('#convenio_documento').change(function () {
                 var filename = jQuery(this).val().split('\\').pop();
-                $(this).next('.custom-file-label').html(filename);
+                $(this).next('.custom-file-label').text(filename);
             });
 
             $('#convenio_fechaSuscribe').datetimepicker({ format: 'DD/MM/YYYY' });
@@ -252,10 +259,7 @@
                 }
             });
 
-            $('#div_doc').hide();
-            $('#convenio_institucionCubana').on('change', function () {
-                if ($(this).val() == 3) { $('#div_doc').show(); } else { $('#div_doc').hide(); }
-            });
+
 
 
 
@@ -278,7 +282,7 @@
             });
             
             // Re-trigger events for initial state
-            $('#convenio_institucionCubana').trigger('change');
+
             $('#convenio_modalidad').trigger('change');
         });
     </script>

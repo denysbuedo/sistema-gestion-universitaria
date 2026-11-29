@@ -15,6 +15,17 @@ use App\Entity\Personal\Persona;
 #[ORM\Entity]
 class Convenio
 {
+    #[ORM\Column(type: 'string', length: 255, nullable: true)]
+    private ?string $documentoNombreOriginal = null;
+
+    #[ORM\Column(type: 'string', length: 180, nullable: true)]
+    private ?string $creadoPorCuenta = null;
+
+    public function getDocumentoNombreOriginal(): ?string { return $this->documentoNombreOriginal; }
+    public function setDocumentoNombreOriginal(?string $name): void { $this->documentoNombreOriginal = $name; }
+    public function getCreadoPorCuenta(): ?string { return $this->creadoPorCuenta; }
+    public function setCreadoPorCuenta(?string $account): void { $this->creadoPorCuenta = $account; }
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer')]

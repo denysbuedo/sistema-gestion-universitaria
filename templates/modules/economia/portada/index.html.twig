@@ -1,11 +1,25 @@
 {% extends 'baseAdmin.html.twig' %}
 
-{% block title %}Portada Economía{% endblock %}
+{% block title %}Gestión económica · Internacionalización{% endblock %}
 
 {% block body %}
 
-    Portada Economía
+    <section class="international-home">
+        <header class="international-heading"><span class="international-icon"><i class="fas fa-calculator"></i></span><div><h1>Gestión económica</h1><p>Apoyo económico a los procesos de internacionalización.</p></div></header>
+        <div class="international-grid">
+            {% if hasRoles('ROLE_GEST_CONCEPTO_GASTO') %}
+                {{ _self.area('app_concepto_gasto_index', 'calculator', 'Conceptos de gasto', 'Clasificación de los gastos de la actividad internacional.') }}
+            {% endif %}
+            {% if hasRoles('ROLE_GEST_OBSEQUIOS') %}
+                {{ _self.area('app_obsequio_index', 'gift', 'Obsequios', 'Registro y gestión de los obsequios institucionales.') }}
+            {% endif %}
+        </div>
+    </section>
 
 {% endblock %}
+
+{% macro area(route, icon, title, description) %}
+<a class="international-area" href="{{ path(route) }}"><i class="fas fa-{{ icon }} international-area-icon"></i><h2>{{ title }}</h2><p>{{ description }}</p><span>Acceder <i class="fas fa-arrow-right"></i></span></a>
+{% endmacro %}
 
 

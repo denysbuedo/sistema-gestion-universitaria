@@ -7,7 +7,7 @@
     .card-luxury {
         border-radius: 12px;
         border: none;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        box-shadow: none;
         border-top: 4px solid #134679;
         margin-bottom: 1.5rem;
     }
@@ -80,14 +80,21 @@
         border: 1px solid #e2e8f0;
         margin-bottom: 20px;
     }
+    .convenio-action-form {display:grid;grid-template-columns:minmax(0,6fr) minmax(0,4fr) minmax(120px,2fr);gap:16px;align-items:start;}
+    .convenio-action-form .form-label {display:block;line-height:20px;margin-bottom:8px;}
+    .convenio-action-form .form-control,.convenio-action-form #btn_submit {height:40px;}
+    .convenio-action-submit {padding-top:28px;}
+    @media(max-width:767px){.convenio-action-form{grid-template-columns:1fr;}.convenio-action-submit{padding-top:0;}}
 </style>
 
     <div class="card card-luxury">
-        <div class="card-header d-flex align-items-center">
+        <div class="card-header d-flex align-items-center" style="flex-wrap:wrap;gap:16px;">
             <h3 class="card-title text-bold m-0"><i class="fas fa-tasks label-icon"></i>Definir acciones del convenio</h3>
-            <a href="{{ path('app_convenio_index') }}" class="btn btn-sm btn-outline-secondary ml-auto">
+            <div class="ml-auto d-flex align-items-center" style="gap:12px;flex-wrap:wrap;">
+            <a href="{{ path('app_convenio_index') }}" class="btn btn-sm btn-outline-secondary">
                 <i class="fas fa-arrow-left mr-1"></i> Volver al listado
             </a>
+            </div>
         </div>
         
         <div class="card-body px-4">
@@ -100,16 +107,21 @@
                     <i class="fas fa-plus-circle mr-2"></i>Nueva Acción
                 </h5>
                 {{ form_start(form) }}
-                <div class="row align-items-end">
-                    <div class="col-md-10 form-group mb-md-0">
+                <div class="convenio-action-form">
+                    <div>
                         {{ form_label(form.nombre, null, {'label_attr': {'class': 'form-label'}}) }}
                         {{ form_widget(form.nombre, {'attr': {'class': 'form-control', 'placeholder': 'Describa la acción a realizar...'}}) }}
                         <div class="text-danger small mt-1">
                             {{ form_errors(form.nombre) }}
                         </div>
                     </div>
-                    <div class="col-md-2">
-                        <button id="btn_submit" class="btn-lux-sm btn-lux-primary w-100">
+                    <div>
+                        {{ form_label(form.responsable, null, {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.responsable, {'attr': {'class': 'form-control no-select2'}}) }}
+                        {{ form_errors(form.responsable) }}
+                    </div>
+                    <div class="convenio-action-submit">
+                        <button type="submit" id="btn_submit" class="btn-lux-sm btn-lux-primary w-100">
                             <i class="fas fa-check"></i> Aceptar
                         </button>
                     </div>
@@ -126,6 +138,7 @@
                     <tr>
                         <th>No.</th>
                         <th>Descripción de la Acción</th>
+                        <th>Institución responsable</th>
                         <th class="text-center">Opciones</th>
                     </tr>
                     </thead>
@@ -134,6 +147,7 @@
                         <tr>
                             <td width="1%">{{ loop.index }}</td>
                             <td>{{ item.nombre }}</td>
+                            <td>{{ item.responsable == 'cubana' ? convenio.institucionCubana.nombre|default('Institución cubana') : (item.responsable == 'extranjera' ? convenio.institucionExtranjera.nombre|default('Institución extranjera') : (item.responsable == 'ambas' ? 'Ambas instituciones' : 'Sin asignar')) }}</td>
                             <td width="10%" class="text-center">
                                 <button title="Eliminar" class="btn btn-outline-danger elementRemove"
                                         style="min-width: auto; padding: 4px 8px;"
@@ -143,11 +157,6 @@
                             </td>
                         </tr>
                     {% endfor %}
-                    {% if acciones|length == 0 %}
-                        <tr>
-                            <td colspan="3" class="text-center text-muted py-4">No hay acciones definidas para este convenio.</td>
-                        </tr>
-                    {% endif %}
                     </tbody>
                 </table>
             </div>
@@ -158,10 +167,9 @@
 {% block javascripts %}
     <script>
         $(document).ready(function() {
-            $('#btn_submit').click(function (e) {
-                e.preventDefault();
-                $('form[name="convenio_acciones"]').attr('action', 'acciones');
-                $('form[name="convenio_acciones"]').submit();
+            $('form[name="convenio_acciones"]').on('submit', function () {
+                if (!this.checkValidity()) return;
+                $('#btn_submit').prop('disabled', true);
                 HoldOn.open({ theme: "sk-cube-grid", message: 'Guardando acción...', textColor: "white" });
             });
         });

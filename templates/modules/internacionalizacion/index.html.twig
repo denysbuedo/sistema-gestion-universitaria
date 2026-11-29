@@ -1,0 +1,74 @@
+{% extends 'baseAdmin.html.twig' %}
+{% block title %}Internacionalización{% endblock %}
+{% block stylesheets %}
+{{ parent() }}
+<style>
+    .international-home .international-heading {padding-bottom:22px;border-bottom:1px solid #dde5ec;margin-bottom:20px;}
+    .international-home .international-grid {grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;}
+    .international-home .international-indicator {padding:20px;}
+    .international-home .international-indicator .text-muted {font-size:12px;}
+    .international-charts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px;}
+    .international-chart {background:#fff;border:1px solid #dde5ec;border-radius:8px;padding:22px;min-width:0;box-shadow:none;}
+    .international-chart:last-child:nth-child(odd) {grid-column:1/-1;}
+    .international-chart h2 {font-size:18px;font-weight:500;color:#102f4f;margin:0 0 6px;}
+    .international-chart p {font-size:13px;color:#647586;margin:0 0 18px;}
+    .international-chart-canvas {height:300px;width:100%;}
+    .international-chart details {font-size:12px;color:#647586;}
+    .international-chart summary {cursor:pointer;padding-top:12px;}
+    .international-chart table {width:100%;margin-top:12px;}
+    .international-chart th,.international-chart td {padding:6px 0;border-bottom:1px solid #edf2f6;}
+    .international-chart td {text-align:right;font-variant-numeric:tabular-nums;}
+    @media(max-width:850px){.international-charts{grid-template-columns:1fr;}.international-chart{padding:16px;}}
+</style>
+{% endblock %}
+{% block body %}
+<section class="international-home" aria-labelledby="international-title">
+    <header class="international-heading">
+        <span class="international-icon"><i class="fas fa-globe-americas" aria-hidden="true"></i></span>
+        <div><h1 id="international-title">Internacionalización</h1><p>Indicadores de convenios, trámites internacionales y apoyo económico.</p></div>
+    </header>
+    <p class="text-muted mb-4">Panorama del proceso · Registros acumulados en el sistema</p>
+    <div class="international-grid">
+        {% for indicator in indicators %}
+        <article class="international-area international-indicator">
+            <div class="d-flex align-items-center justify-content-between mb-3"><span class="text-muted">{{ indicator.group }}</span><i class="fas fa-{{ indicator.icon }} text-muted" aria-hidden="true"></i></div>
+            <strong class="international-value">{{ indicator.value|number_format(0, ',', '.') }}</strong>
+            <h2>{{ indicator.title }}</h2>
+        </article>
+        {% endfor %}
+    </div>
+    <div class="international-charts">
+        {% for chart in charts %}
+        <section class="international-chart" aria-labelledby="{{ chart.id }}-title">
+            <h2 id="{{ chart.id }}-title">{{ chart.title }}</h2><p>{{ chart.description }}</p>
+            {% if chart.data is not empty %}
+                <div id="{{ chart.id }}" class="international-chart-canvas" data-international-chart="{{ chart|json_encode|e('html_attr') }}" aria-label="{{ chart.title }}"></div>
+                <details><summary>Consultar datos</summary><table><caption class="sr-only">{{ chart.title }}</caption><thead><tr><th scope="col">Concepto</th><th scope="col" class="text-right">Cantidad</th></tr></thead><tbody>{% for item in chart.data %}<tr><th scope="row">{{ item.name }}</th><td>{{ item.y|number_format(0, ',', '.') }}</td></tr>{% endfor %}</tbody></table></details>
+            {% else %}
+                <p class="py-5 text-center">No hay registros para mostrar.</p>
+            {% endif %}
+        </section>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
+
+{% block javascripts %}
+{{ parent() }}
+<script>
+document.querySelectorAll('[data-international-chart]').forEach(function (container) {
+    if (typeof Highcharts === 'undefined') return;
+    var chart = JSON.parse(container.getAttribute('data-international-chart'));
+    var isBar = chart.type === 'bar';
+    Highcharts.chart(container.id, {
+        chart: {type: chart.type, backgroundColor: 'transparent', style: {fontFamily: 'inherit'}, spacing: [8, 12, 8, 0]},
+        title: {text: null}, credits: {enabled: false}, legend: {enabled: false}, exporting: {enabled: false},
+        xAxis: {categories: chart.data.map(function (row) {return row.name;}), lineColor: '#dde5ec', tickLength: 0, labels: {style: {color: '#52677a', fontSize: '12px'}}},
+        yAxis: {title: {text: null}, min: 0, allowDecimals: false, gridLineColor: '#edf2f6'},
+        tooltip: {pointFormat: '<b>{point.y}</b> registros', shadow: false, borderColor: '#dde5ec'},
+        plotOptions: {series: {color: '#1769aa', animation: false, borderWidth: 0, shadow: false, dataLabels: {enabled: isBar, style: {fontWeight: 'normal', textOutline: 'none', color: '#102f4f'}}}, bar: {borderRadius: 3, maxPointWidth: 25}, areaspline: {fillOpacity: 0.08, lineWidth: 2, marker: {radius: 3}}},
+        series: [{name: 'Registros', data: chart.data.map(function (row) {return row.y;})}]
+    });
+});
+</script>
+{% endblock %}

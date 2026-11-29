@@ -7,7 +7,7 @@
     .card-luxury {
         border-radius: 12px;
         border: none;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        box-shadow: none;
         border-top: 4px solid #134679;
         margin-bottom: 1.5rem;
     }
@@ -62,6 +62,20 @@
         margin-bottom: 20px;
     }
     .entity-badge h5 { margin: 0; color: #1a2e44; font-size: 0.95rem; font-weight: 600; }
+    .convenio-header {flex-wrap:wrap;gap:16px;}
+    .convenio-header-actions {display:flex;align-items:center;flex-wrap:wrap;gap:12px;}
+    .convenio-header-actions > a,.convenio-header-actions button {white-space:nowrap;}
+    .convenio-filters {display:flex;align-items:flex-end;flex-wrap:wrap;gap:16px;margin-bottom:22px;}
+    .convenio-filter {flex:1 1 230px;min-width:0;}
+    .convenio-filter label {display:block;font-size:13px;font-weight:500;}
+    .convenio-filter select {width:100%;}
+    .convenio-search-row {display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin-bottom:18px;}
+    .convenio-search-row .dataTables_filter {text-align:left!important;}
+    .convenio-search-row .dataTables_filter label {margin:0;font-size:13px;font-weight:500;}
+    .convenio-search-row .dataTables_filter input {width:260px;max-width:100%;}
+    @media(max-width:575px){.convenio-search-row .dataTables_filter input{width:180px;}}
+    .convenio-table .institution-column {width:20%;min-width:180px;white-space:normal;overflow-wrap:anywhere;}
+    .convenio-table th {white-space:normal;}
 </style>
 {% endblock %}
 
@@ -69,11 +83,13 @@
     {% include 'pages/modalDetail.html.twig' %}
 
     <div class="card card-luxury">
-        <div class="card-header d-flex align-items-center">
+        <div class="card-header d-flex align-items-center convenio-header">
             <h3 class="card-title text-bold m-0"><i class="fas fa-file-contract label-icon"></i>Listado de Instrumentos Jurídicos</h3>
-            <a title="Adicionar" class="btn-lux-sm btn-lux-primary ml-auto" href="{{ path('app_convenio_registrar') }}">
+            <div class="ml-auto convenio-header-actions">
+            <a title="Adicionar" class="btn-lux-sm btn-lux-primary" href="{{ path('app_convenio_registrar') }}">
                 <i class="fa fa-plus"></i> Nuevo
             </a>
+            </div>
         </div>
         <div class="card-body px-4">
             {% if isAdmin == false %}
@@ -85,13 +101,20 @@
                 </div>
             {% endif %}
 
-            <table class="table config-table table-bordered table-striped dataTable">
+            <div id="convenio-general-search" class="convenio-search-row"></div>
+            <form method="get" action="{{ path('app_convenio_index') }}" class="convenio-filters td-list-filters">
+                <div class="convenio-filter"><label for="convenio-pais">País</label><select id="convenio-pais" name="pais" class="form-control no-select2"><option value="">Todos los países</option>{% for id, nombre in paises %}<option value="{{ id }}" {{ paisId == id ? 'selected' : '' }}>{{ nombre }}</option>{% endfor %}</select></div>
+                <div class="convenio-filter"><label for="convenio-institucion">Institución cubana</label><select id="convenio-institucion" name="institucion" class="form-control no-select2"><option value="">Todas las instituciones</option>{% for id, nombre in instituciones %}<option value="{{ id }}" {{ institucionId == id ? 'selected' : '' }}>{{ nombre }}</option>{% endfor %}</select></div>
+                <button type="submit" class="btn-lux-sm btn-lux-primary">Filtrar</button>
+                <a href="{{ path('app_convenio_index') }}" class="btn btn-outline-secondary">Limpiar</a>
+            </form>
+            <table class="table config-table convenio-table table-bordered table-striped dataTable">
                 <thead>
                 <tr>
                     <th>No.</th>
                     <th>Nombre</th>
-                    <th>Inst. cubana</th>
-                    <th>Inst. extranjera</th>
+                    <th class="institution-column">Institución cubana</th>
+                    <th class="institution-column">Institución extranjera</th>
                     <th>País</th>
                     <th>Suscrito</th>
                     <th>Caducidad</th>
@@ -107,8 +130,8 @@
                                 {{ item.nombre|length > 40 ? item.nombre|slice(0, 40) ~ '...' : item.nombre }}
                             </span>
                         </td>
-                        <td>{{ item.institucionCubana.siglas | default(item.institucionCubana.nombre | default('')) }}</td>
-                        <td>{{ item.institucionExtranjera.nombre | default('') }}</td>
+                        <td class="institution-column" title="{{ item.institucionCubana.nombre | default('') }}">{{ item.institucionCubana.siglas | default(item.institucionCubana.nombre | default(''), true) }}</td>
+                        <td class="institution-column">{{ item.institucionExtranjera.nombre | default('') }}</td>
                         <td>{{ item.pais.nombre | default('') }}</td>
                         <td width="8%">{{ item.fechaSuscribe | date('d/m/Y') }}</td>
                         <td width="8%">{{ item.fechaCaducidad | date('d/m/Y') }}</td>
@@ -140,4 +163,19 @@
             </table>
         </div>
     </div>
+{% endblock %}
+
+{% block javascripts %}
+{{ parent() }}
+<script>
+$(window).on('load', function () {
+    var $table = $('.convenio-table');
+    var $wrapper = $table.closest('.dataTables_wrapper');
+    var $search = $wrapper.find('.dataTables_filter');
+    var $controls = $search.closest('.row');
+    $search.appendTo('#convenio-general-search');
+    $controls.find('.dataTables_length').appendTo('#convenio-general-search').addClass('ml-auto');
+    if (!$controls.find('input, select, button').length) $controls.remove();
+});
+</script>
 {% endblock %}

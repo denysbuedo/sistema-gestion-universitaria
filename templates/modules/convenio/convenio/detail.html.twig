@@ -56,7 +56,7 @@
 
 <div class="row mb-4">
     <div class="col-12">
-        <div class="p-3 bg-light rounded-3 border-start border-primary border-4 shadow-sm">
+        <div class="p-3 bg-light rounded-3 border-start border-primary border-4">
             <label class="detail-label-sm">Descripción del Convenio</label>
             <p class="mb-0 text-secondary" style="line-height: 1.6;">{{ item.descripcion | default('Sin descripción disponible.') }}</p>
         </div>
@@ -69,9 +69,8 @@
         <div class="detail-badge-info">
             <label class="detail-label-sm"><i class="fas fa-user-edit mr-1"></i> Creado por</label>
             <span class="detail-value">
-                {% if item.creadoPor is not null %}
-                    {{ item.creadoPor.primerNombre }} {{ item.creadoPor.primerApellido }}
-                {% else %} --- {% endif %}
+                {% set author = item.creadoPor ? (item.creadoPor.primerNombre ~ ' ' ~ item.creadoPor.primerApellido)|trim : '' %}
+                {{ author ?: (item.creadoPorCuenta ?: 'No registrado en el expediente histórico') }}
             </span>
         </div>
     </div>
@@ -79,11 +78,11 @@
         <div class="detail-badge-info d-flex justify-content-between align-items-center">
             <div>
                 <label class="detail-label-sm"><i class="fas fa-file-pdf mr-1"></i> Documento Adjunto</label>
-                <span class="detail-value text-muted small">{{ item.documento | default('No adjunto') }}</span>
+                <span class="detail-value text-muted small">{{ item.documento ? (item.documentoNombreOriginal ?: ('Instrumento jurídico ' ~ item.id ~ '.pdf')) : 'No adjunto' }}</span>
             </div>
             {% if item.documento %}
                 <a target="_blank" class="btn btn-sm btn-outline-danger font-weight-bold"
-                   href="{{ app.request.getSchemeAndHttpHost() }}/uploads/convenio/intrumento_juridico/documento/{{ item.documento }}">
+                   href="{{ asset('uploads/convenio/intrumento_juridico/documento/' ~ item.documento) }}" rel="noopener">
                     <i class="fas fa-external-link-alt mr-1"></i> VER PDF
                 </a>
             {% endif %}
@@ -102,6 +101,7 @@
         <tr>
             <th width="1%">No.</th>
             <th>Descripción de la Acción</th>
+            <th>Institución responsable</th>
         </tr>
         </thead>
         <tbody>
@@ -109,10 +109,11 @@
             <tr>
                 <td class="text-muted">{{ loop.index }}</td>
                 <td class="font-weight-500">{{ accion.nombre }}</td>
+                <td>{{ accion.responsable == 'cubana' ? item.institucionCubana.nombre|default('Institución cubana') : (accion.responsable == 'extranjera' ? item.institucionExtranjera.nombre|default('Institución extranjera') : (accion.responsable == 'ambas' ? 'Ambas instituciones' : 'Sin asignar')) }}</td>
             </tr>
         {% else %}
             <tr>
-                <td colspan="2" class="text-center py-4 text-muted">
+                <td colspan="3" class="text-center py-4 text-muted">
                     <i class="fas fa-info-circle mr-2"></i> No existen acciones registradas para este convenio.
                 </td>
             </tr>

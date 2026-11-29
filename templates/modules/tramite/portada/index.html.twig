@@ -15,9 +15,9 @@
         --text-sub:     #64748b;
         --text-muted:   #94a3b8;
         --border:       #e2e8f0;
-        --shadow-sm:    0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
-        --shadow-md:    0 4px 16px rgba(0,0,0,.10), 0 2px 6px rgba(0,0,0,.06);
-        --shadow-lg:    0 10px 30px rgba(0,0,0,.12), 0 4px 10px rgba(0,0,0,.07);
+        --shadow-sm: none;
+        --shadow-md: none;
+        --shadow-lg: none;
         --radius:       14px;
         --transition:   .22s cubic-bezier(0.4, 0, 0.2, 1);
     }
@@ -74,7 +74,7 @@
     .pm-kpi-card {
         background: var(--white);
         border-radius: var(--radius);
-        box-shadow: var(--shadow-sm);
+        box-shadow: none;
         border: 1px solid var(--border);
         padding: 22px 20px 18px;
         position: relative;
@@ -91,7 +91,7 @@
     }
     .pm-kpi-card:hover {
         transform: translateY(-3px);
-        box-shadow: var(--shadow-lg);
+        box-shadow: none;
         border-color: transparent;
     }
     .pm-kpi-bg {
@@ -135,7 +135,7 @@
     .pm-chart-card {
         background: var(--white);
         border-radius: var(--radius);
-        box-shadow: var(--shadow-sm);
+        box-shadow: none;
         border: 1px solid var(--border);
         padding: 22px 22px 18px;
         height: 100%;

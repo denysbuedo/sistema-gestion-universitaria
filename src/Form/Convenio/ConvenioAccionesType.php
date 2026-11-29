@@ -14,6 +14,7 @@ use Doctrine\ORM\EntityRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -30,6 +31,12 @@ class ConvenioAccionesType extends AbstractType
                 'constraints' => [
                     new NotBlank([], 'Este valor no debe estar en blanco.')
                 ]
+            ])
+            ->add('responsable', ChoiceType::class, [
+                'label' => 'Institución responsable',
+                'placeholder' => 'Seleccione el responsable',
+                'choices' => ['Institución cubana' => 'cubana', 'Institución extranjera' => 'extranjera', 'Ambas instituciones' => 'ambas'],
+                'constraints' => [new NotBlank(message: 'Seleccione la institución responsable.')],
             ]);
 
     }
