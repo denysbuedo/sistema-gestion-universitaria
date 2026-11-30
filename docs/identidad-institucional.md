@@ -163,9 +163,11 @@ la prueba MES en el realm común.
 - Revisar primero que la cuenta local MES esté activa, con la entidad y permisos
   autorizados y sin vínculo previo. Enlazar mediante login local y `/oidc/link`,
   con Identidad acompañando la selección de la cuenta. No vincular por correo.
-- Se añadió en local una protección que rechaza sustituir un vínculo existente
-  por otra identidad. Permite el enlace inicial y repetir el mismo enlace. Está
-  pendiente de despliegue específico; no forma parte de la release `1b757fa5e993`.
+- Se desplegó el parche `426a6f4`, que rechaza sustituir un vínculo existente
+  por otra identidad y permite el enlace inicial y repetir el mismo enlace. La
+  release `20261129-mes-pilot-426a6f4` conserva como base `1b757fa5e993`.
+  La cuenta local MES quedó preparada con ROLE_USER y credencial protegida,
+  pendiente del enlace interactivo; el vínculo RedUniv permanece intacto.
 
 | Prueba conjunta | Resultado requerido | Responsable |
 | --- | --- | --- |

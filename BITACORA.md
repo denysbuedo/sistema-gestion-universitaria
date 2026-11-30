@@ -469,3 +469,31 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
   dump ni borrar datos nuevos. El dump se conserva para recuperación extraordinaria.
 - Las funciones nuevas de estructura y tribunales de RRHH siguen deshabilitadas.
   La VM anterior no se modificó. Pendiente de revisión visual por el usuario en HTTPS.
+
+### 2026-11-29 — Preparación del piloto LDAP MES
+
+- El usuario autorizó preparar la membresía MES y desplegar la protección OIDC.
+  Parche `426a6f4`: `/oidc/link` rechaza reemplazar un vínculo existente; permite
+  enlaces nuevos y repetir la misma identidad. Pruebas OIDC: 18 y 46 aserciones;
+  regresión local de roles/JWT: 4 y 24 aserciones.
+- Release activa: `/var/www/akademos/releases/20261129-mes-pilot-426a6f4`, derivada
+  directamente de la release productiva de Internacionalización. Solo se sustituyó
+  `src/Security/OidcAuthenticator.php`; el diseño local de Trámites quedó fuera.
+  Hash del archivo: `8700ee77d9fc90e8c28e7196023e95d5a6981c7972fe5afb98d5d8d1443defff`.
+- Se verificó respaldo completo en `/var/backups/akademos/20261129-mes-pilot-426a6f4`
+  antes de crear la membresía ficticia MES, separada de RedUniv, con ROLE_USER,
+  entidad del piloto previo y sin vínculo OIDC. La referencia RedUniv conservó
+  su vínculo y permisos. No se modificaron cuentas reales ni la federación LDAP.
+- Credencial local nueva generada aleatoriamente, almacenada y verificada con
+  DPAPI en el PC autorizado, sin texto plano en el expediente ni en el repositorio.
+- Preflight HTTPS real: login local 302, dashboard de la cuenta MES 200, listado
+  de usuarios 403 con ROLE_USER. `/oidc/link` redirige con 302 a Identidad,
+  cliente sgu-test, callback acordado y PKCE S256. Se cerró la sesión técnica.
+  Salud y login públicos 200; PHP-FPM activo tras recarga. Manifiestos verificados.
+- Pendiente: enlace MES y login/TOTP interactivos, permisos 200/403 durante la
+  ventana, SSO con Personas en ambos sentidos y repetición RedUniv. No se ejecutó
+  el callback ni se afirma aceptación de estas pruebas.
+- Reversión de código: restaurar `current` a la release de Internacionalización
+  `20261129-internacionalizacion-1b757fa5e993` y recargar PHP-FPM. Si se cancela,
+  deshabilitar solo la cuenta MES del informe protegido de membresía; no restaurar
+  masivamente la base ni modificar el piloto RedUniv. Sin migraciones nuevas.
