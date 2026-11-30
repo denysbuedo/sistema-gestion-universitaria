@@ -497,3 +497,30 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
   `20261129-internacionalizacion-1b757fa5e993` y recargar PHP-FPM. Si se cancela,
   deshabilitar solo la cuenta MES del informe protegido de membresía; no restaurar
   masivamente la base ni modificar el piloto RedUniv. Sin migraciones nuevas.
+
+
+### Piloto MES — aceptación funcional reportada por el operador
+
+- Login MES con contraseña y OTP, callback y nuevo acceso institucional completados.
+- ROLE_GEST_USER temporal concedido solo a la membresía MES: el operador confirmó
+  el listado permitido sin ROLE_ADMIN. Permiso retirado, ROLE_USER restaurado y
+  403 confirmado; los vínculos MES/RedUniv y permisos RedUniv permanecieron intactos.
+- SSO MES SGU → Personas sin repetir credenciales confirmado por el operador.
+  Se repitió desde un contexto privado nuevo empezando por Personas y accediendo
+  luego a SGU, también satisfactorio.
+- Actualización registrada en UTC: 2026-11-30T02:55:19+00:00. Evidencia interactiva reportada;
+  no se registran credenciales ni identificadores de identidad.
+- Pendiente: regresión RedUniv posterior a la incorporación MES y consolidación
+  del cierre por Interoperabilidad/Identidad. No se declara cerrada toda la etapa.
+
+
+### Piloto MES/RedUniv — cierre funcional de los recorridos ejecutados
+
+- El operador confirmó la regresión RedUniv: login institucional en SGU desde
+  una ventana privada nueva y acceso posterior a Personas sin repetir credenciales.
+- Completados por confirmación interactiva: MES/TOTP, vínculo local, autorización
+  SGU 200/403 con ROLE_USER restaurado y SSO MES bidireccional. RedUniv SGU → Personas
+  sigue funcionando. El sentido inverso RedUniv no se repitió en este último recorrido.
+- Registro UTC: 2026-11-30T02:57:59+00:00. Roadmap compartido actualizado. La consolidación
+  del cierre institucional corresponde a Interoperabilidad/Identidad. No se amplió
+  el grupo LDAP ni se implementó aprovisionamiento automático.
