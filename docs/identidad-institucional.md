@@ -139,3 +139,47 @@ el access token se aproxima a su expiración, usa el refresh token contra el
 token endpoint, valida criptográficamente el nuevo access token y reemplaza el
 refresh token si Keycloak lo rota. Si la renovación falla por expiración o
 revocación, invalida la sesión local y obliga a autenticarse nuevamente.
+
+## Preparación de la ventana LDAP MES y SSO — 29/11/2026
+
+Estado: preparación local; incorporación del grupo, ventana y aceptación real
+pendientes de coordinación. El roadmap compartido acredita el cierre de RedUniv
+y reporta SSO bidireccional; Identidad reporta recuperación asistida en laboratorio
+LDAP MES sin modificar la cuenta ni la contraseña. Estas evidencias no sustituyen
+la prueba MES en el realm común.
+
+- Destino SGU vigente: `https://sgu.mes.gob.cu/`; callback
+  `https://sgu.mes.gob.cu/oidc/check`; retorno `https://sgu.mes.gob.cu/`.
+  Cliente piloto: `sgu-test`; realm `reduniv-institucional`.
+- La release desplegada el 29/11 es `1b757fa5e993`, posterior al cierre de la Tarea 2.
+  TI debe acreditar un respaldo actualizado para la nueva ventana y precisar la
+  base y los datos autorizados: compartir URL con el piloto anterior no acredita
+  que el destino siga siendo una base aislada de desarrollo.
+- Identidad/LDAP MES confirman filtro, ACL y ausencia de colisiones para todo el
+  grupo antes de incorporarlo con Import Users OFF, READ_ONLY y Sync Registrations OFF.
+- SGU admite un único vínculo OIDC por usuario local. Se necesita una membresía
+  MES distinta del usuario piloto ya vinculado a RedUniv. No reutilizar el vínculo
+  del laboratorio: el enlace se realiza con la identidad del realm común.
+- Revisar primero que la cuenta local MES esté activa, con la entidad y permisos
+  autorizados y sin vínculo previo. Enlazar mediante login local y `/oidc/link`,
+  con Identidad acompañando la selección de la cuenta. No vincular por correo.
+- Se añadió en local una protección que rechaza sustituir un vínculo existente
+  por otra identidad. Permite el enlace inicial y repetir el mismo enlace. Está
+  pendiente de despliegue específico; no forma parte de la release `1b757fa5e993`.
+
+| Prueba conjunta | Resultado requerido | Responsable |
+| --- | --- | --- |
+| MES → SGU | Login con TOTP y llegada a la membresía local aprobada | Identidad + SGU |
+| Permisos SGU | `/administracion/usuario/` 200 con ROLE_GEST_USER sin ROLE_ADMIN; 403 con sesión iniciada al faltar ambos; restaurar permisos al terminar | SGU funcional + operador autorizado |
+| SGU → Personas | Misma sesión del realm, sin repetir credenciales salvo política explícita; permisos propios de Personas | SGU + Personas + Identidad |
+| Personas → SGU | Recorrido inverso desde sesión limpia, conservando la membresía y permisos de SGU | Personas + SGU + Identidad |
+| Continuidad RedUniv | Repetir login/TOTP y SSO bidireccional en otro contexto de navegador; vínculo histórico intacto | Los tres equipos |
+| Accesos existentes | Login local, emisión JWT y lectura protegida siguen funcionando | SGU + TI |
+| Cierre y recuperación | Comportamiento conforme a política; recuperación solo mediante operador autorizado y verificación institucional | Identidad + operador |
+
+Registrar hora y zona, aplicación de origen/destino, estado HTTP y referencia de
+la membresía autorizada; nunca contraseñas, tokens, valores de `sub` ni datos
+personales. Las pruebas automatizadas locales no acreditan TOTP o SSO reales.
+Si hay colisión o regresión, detener la secuencia. Identidad revierte el proveedor
+nuevo según su respaldo, preservando RedUniv; SGU revierte únicamente sus cambios
+autorizados de la ventana, sin restauraciones masivas ni reemplazo de vínculos.

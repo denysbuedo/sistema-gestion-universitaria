@@ -73,6 +73,10 @@ final class OidcAuthenticator extends AbstractAuthenticator
         if ($identity['mode'] === 'link') {
             $user = $repository->find($identity['userId']);
             if (!$user instanceof User) { throw new \RuntimeException('La sesión local ya no está disponible.'); }
+            $hasExistingLink = $user->getOidcIssuer() !== null || $user->getOidcSubject() !== null;
+            if ($hasExistingLink && ($user->getOidcIssuer() !== $identity['issuer'] || $user->getOidcSubject() !== $identity['subject'])) {
+                throw new \RuntimeException('La cuenta local ya tiene una identidad vinculada. El reemplazo requiere un procedimiento autorizado.');
+            }
             $other = $repository->findOneBy(['oidcIssuer' => $identity['issuer'], 'oidcSubject' => $identity['subject']]);
             if ($other && $other->getId() !== $user->getId()) { throw new \RuntimeException('La identidad ya está vinculada.'); }
             $user->setOidcIssuer($identity['issuer'])->setOidcSubject($identity['subject']);
