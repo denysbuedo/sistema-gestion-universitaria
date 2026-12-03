@@ -90,7 +90,8 @@ class ConvenioType extends AbstractType
                 'query_builder' => function (EntityRepository $er) {
                     return $er->createQueryBuilder('i')
                         ->where('i.activo = true')
-                        ->andWhere('i.esEntidad = true')
+                        ->andWhere('(i.esEntidad = true OR i.siglas = :ministerio)')
+                        ->setParameter('ministerio', 'MES')
                         ->orderBy('i.nombre', \SortDirection::Ascending);
                 },
                 'placeholder' => 'Seleccione',

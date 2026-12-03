@@ -11,7 +11,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 abstract class BaseNomenclator extends BaseEntity
 {
     #[ORM\Column(type: 'string', nullable: false)]
-    #[Assert\Regex(pattern: '/^[\p{L}\p{N}\s.,()\/_+\-]+$/u', match: true, message: 'Caracteres no válidos, por favor verifique.')]
+    #[Assert\Regex(pattern: '/^[\p{L}\p{M}\p{N}\s\p{P}+&%]+$/u', match: true, message: 'Caracteres no válidos, por favor verifique.')]
     private ?string $nombre = null;
 
     #[ORM\Column(type: 'text', nullable: true)]
