@@ -34,7 +34,7 @@ class PlanMisionDetallesController extends AbstractController
     public function index(Request $request, PlanMisionRepository $planMisionRepository, PlanMisionDetallesRepository $planMisionDetallesRepository)
     {
         $planesMision = $planMisionRepository->findBy([], ['activo' => 'desc', 'id' => 'desc']);
-        $last = $planesMision[count($planesMision) - 1]->getId();
+        $last = $planesMision ? $planesMision[count($planesMision) - 1]->getId() : null;
         if (!$request->getSession()->has('filter_plan_mision')) {
             $request->getSession()->set('filter_plan_mision', $last);
         }
@@ -42,7 +42,7 @@ class PlanMisionDetallesController extends AbstractController
         return $this->render('modules/tramite/plan_mision_detalles/index.html.twig', [
             'registros' => $planesMision,
             'last' => $request->getSession()->get('filter_plan_mision'),
-            'registrosAsignados' => $planMisionDetallesRepository->findBy(['planMision' => $request->getSession()->get('filter_plan_mision')]),
+            'registrosAsignados' => $planesMision ? $planMisionDetallesRepository->findBy(['planMision' => $request->getSession()->get('filter_plan_mision')]) : [],
         ]);
     }
 

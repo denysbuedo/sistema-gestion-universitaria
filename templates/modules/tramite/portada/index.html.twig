@@ -59,7 +59,7 @@
     .pm-section + .pm-section,
     .pm-section-gap { margin-top: 32px; }
     .pm-section-label {
-        font-size: 11px; font-weight: 700;
+        font-size: 11px; font-weight: 500;
         text-transform: uppercase; letter-spacing: 1px;
         color: var(--text-muted); white-space: nowrap;
     }
@@ -115,14 +115,14 @@
         background: color-mix(in srgb, var(--kpi-color, var(--brand-mid)) 12%, transparent);
     }
     .pm-kpi-badge {
-        font-size: 10px; font-weight: 700;
+        font-size: 10px; font-weight: 500;
         text-transform: uppercase; letter-spacing: .8px;
         color: var(--kpi-color, var(--brand-mid));
         background: color-mix(in srgb, var(--kpi-color, var(--brand-mid)) 10%, transparent);
         padding: 3px 8px; border-radius: 20px;
     }
     .pm-kpi-value {
-        font-size: 30px; font-weight: 700;
+        font-size: 30px; font-weight: 500;
         color: var(--text-main); line-height: 1; margin-bottom: 5px;
     }
     .pm-kpi-label {
@@ -141,7 +141,7 @@
         height: 100%;
     }
     .pm-chart-title {
-        font-size: 14px; font-weight: 700;
+        font-size: 14px; font-weight: 500;
         color: var(--text-main); margin-bottom: 18px;
         display: flex; align-items: center; gap: 8px;
     }
@@ -159,7 +159,7 @@
     .pm-list-left { display: flex; align-items: center; gap: 10px; color: var(--text-sub); }
     .pm-list-left i { font-size: 14px; width: 18px; text-align: center; }
     .pm-list-badge {
-        font-size: 12px; font-weight: 700;
+        font-size: 12px; font-weight: 500;
         padding: 3px 10px; border-radius: 20px;
     }
 
@@ -183,7 +183,7 @@
         background: radial-gradient(circle, rgba(255,255,255,.08) 0%, transparent 70%);
         pointer-events: none;
     }
-    .pm-cta-card h5 { font-size: 17px; font-weight: 700; color: #fff; margin: 0; }
+    .pm-cta-card h5 { font-size: 17px; font-weight: 500; color: #fff; margin: 0; }
     .pm-cta-card p  { font-size: 13px; color: rgba(255,255,255,.65); margin: 0; line-height: 1.5; }
 
     /* ── Legend dots ── */
@@ -223,7 +223,7 @@
     <!-- Header -->
     <div class="d-flex align-items-center justify-content-between flex-wrap mb-4" style="gap:10px;">
         <div>
-            <h4 style="color:var(--text-main);font-weight:700;margin:0;font-size:20px;">Resumen de Misiones</h4>
+            <h4 style="color:var(--text-main);font-weight:500;margin:0;font-size:20px;">Resumen de Misiones</h4>
             <p style="color:var(--text-muted);font-size:13px;margin:3px 0 0;">Fichas de salida, documentos y tramitación de pasaportes</p>
         </div>
         <div class="d-flex" style="gap:8px;">
@@ -443,7 +443,7 @@ document.addEventListener('DOMContentLoaded', function () {
             '<span style="display:flex;align-items:center;color:#64748b;font-weight:600">'
             + '<span class="pm-legend-dot" style="background:' + PALETTE[i % PALETTE.length] + '"></span>'
             + d.label + '</span>'
-            + '<span style="font-weight:700;color:#1a2e44">' + d.value + '</span>';
+            + '<span style="font-weight:500;color:#1a2e44">' + d.value + '</span>';
         legend.appendChild(row);
     });
 

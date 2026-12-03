@@ -7,7 +7,7 @@
     .card-luxury {
         border-radius: 12px;
         border: none;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        box-shadow: none;
         border-top: 4px solid #134679;
         margin-bottom: 1.5rem;
     }
@@ -16,14 +16,14 @@
         border-bottom: 1px solid #f1f5f9;
         padding: 15px 24px;
     }
-    .card-luxury .card-title { color: #1a2e44; font-weight: 700; font-size: 1rem; margin: 0; float: none !important; }
+    .card-luxury .card-title { color: #1a2e44; font-weight: 500; font-size: 1rem; margin: 0; float: none !important; }
     .label-icon { color: #134679; margin-right: 6px; opacity: 0.8; }
 
     .config-table th {
         background: #f1f5f9;
         color: #4a5568;
         font-size: 0.82rem;
-        font-weight: 700;
+        font-weight: 500;
         border-color: #e2e8f0;
         padding: 8px 10px;
     }
@@ -39,7 +39,7 @@
     .btn-lux-sm {
         padding: 6px 14px;
         border-radius: 6px;
-        font-weight: 700;
+        font-weight: 500;
         font-size: 0.75rem;
         border: none;
         display: inline-flex;
@@ -59,9 +59,9 @@
     <div class="card card-luxury">
         <div class="card-header d-flex align-items-center">
             <h3 class="card-title text-bold m-0"><i class="fas fa-map-marked-alt label-icon"></i>Listado de planes de misión</h3>
-            <a title="Adicionar" class="btn-lux-sm btn-lux-primary ml-auto" href="{{ path('app_plan_mision_registrar') }}">
+            <div class="ml-auto tramites-header-actions"><a title="Adicionar" class="btn-lux-sm btn-lux-primary" href="{{ path('app_plan_mision_registrar') }}">
                 <i class="fa fa-plus"></i> Nuevo
-            </a>
+            </a></div>
         </div>
         <div class="card-body px-4">
             <table class="table config-table table-bordered table-striped dataTable">
@@ -80,11 +80,11 @@
                         <td>{{ item.nombre }}</td>
                         <td width="10%">
                             {% if item.activo %}
-                                <span style="display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.72rem;font-weight:700;background:#dcfce7;color:#15803d;letter-spacing:.3px;">
+                                <span style="display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.72rem;font-weight:500;background:#dcfce7;color:#15803d;letter-spacing:.3px;">
                                     <i class="fas fa-circle" style="font-size:0.45rem;vertical-align:middle;margin-right:4px;"></i>Habilitado
                                 </span>
                             {% else %}
-                                <span style="display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.72rem;font-weight:700;background:#fee2e2;color:#b91c1c;letter-spacing:.3px;">
+                                <span style="display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.72rem;font-weight:500;background:#fee2e2;color:#b91c1c;letter-spacing:.3px;">
                                     <i class="fas fa-circle" style="font-size:0.45rem;vertical-align:middle;margin-right:4px;"></i>Deshabilitado
                                 </span>
                             {% endif %}

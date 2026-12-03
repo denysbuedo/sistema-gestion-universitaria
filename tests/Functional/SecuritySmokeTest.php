@@ -380,6 +380,31 @@ class SecuritySmokeTest extends WebTestCase
         }
     }
 
+    /** @dataProvider internationalProcedurePageProvider */
+    public function testInternationalProcedurePagesUseSharedDesign(string $path): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->fixtureAdminUser($client), 'main');
+        $client->request('GET', $path);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('body.module-tramites');
+        self::assertSelectorExists('link[href*="tramites-internacionales.css"]');
+        self::assertSelectorExists('script[src*="tramites-internacionales.js"]');
+        self::assertSelectorNotExists('.card-header > a.ml-auto');
+    }
+
+    public function internationalProcedurePageProvider(): iterable
+    {
+        yield 'institucion_extranjera' => ['/convenio/institucion_extranjera/'];
+        yield 'institucion_extranjera_registrar' => ['/convenio/institucion_extranjera/registrar'];
+        foreach (['ficha_salida', 'documento_salida', 'pasaporte', 'plan_mision', 'plan_mision_detalles', 'tramite', 'concepto_salida', 'tipo_pasaporte', 'estado_ficha_salida'] as $section) {
+            yield $section => ['/tramite/' . $section . '/'];
+        }
+        foreach (['ficha_salida', 'pasaporte', 'plan_mision', 'tramite', 'concepto_salida', 'tipo_pasaporte', 'estado_ficha_salida'] as $section) {
+            yield $section . '_registrar' => ['/tramite/' . $section . '/registrar'];
+        }
+    }
+
     public function testLocalAdministratorRoleRemainsAuthoritativeAfterUserRefresh(): void
     {
         $client = static::createClient();

@@ -1,13 +1,13 @@
 {% extends 'baseAdmin.html.twig' %}
 
-{% block title %}Trámites{% endblock %}
+{% block title %}Documentos de salida{% endblock %}
 
 {% block body %}
 <style>
     .card-luxury {
         border-radius: 12px;
         border: none;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        box-shadow: none;
         border-top: 4px solid #134679;
         margin-bottom: 1.5rem;
     }
@@ -16,14 +16,14 @@
         border-bottom: 1px solid #f1f5f9;
         padding: 15px 24px;
     }
-    .card-luxury .card-title { color: #1a2e44; font-weight: 700; font-size: 1rem; margin: 0; float: none !important; }
+    .card-luxury .card-title { color: #1a2e44; font-weight: 500; font-size: 1rem; margin: 0; float: none !important; }
     .label-icon { color: #134679; margin-right: 6px; opacity: 0.8; }
 
     .config-table th {
         background: #f1f5f9;
         color: #4a5568;
         font-size: 0.82rem;
-        font-weight: 700;
+        font-weight: 500;
         border-color: #e2e8f0;
         padding: 8px 10px;
     }
@@ -39,7 +39,7 @@
     .btn-lux-sm {
         padding: 6px 14px;
         border-radius: 6px;
-        font-weight: 700;
+        font-weight: 500;
         font-size: 0.75rem;
         border: none;
         display: inline-flex;
@@ -67,7 +67,7 @@
     .search-accordion .card-title a { 
         color: #134679 !important; 
         font-size: 0.85rem; 
-        font-weight: 700; 
+        font-weight: 500;
         display: flex; 
         align-items: center; 
         justify-content: space-between;
@@ -83,7 +83,7 @@
     }
     .filter-label {
         font-size: 0.75rem;
-        font-weight: 700;
+        font-weight: 500;
         color: #64748b;
         text-transform: uppercase;
         letter-spacing: 0.5px;
@@ -121,7 +121,7 @@
 
     <div class="card card-luxury">
         <div class="card-header d-flex align-items-center">
-            <h3 class="card-title text-bold m-0"><i class="fas fa-file-contract label-icon"></i>Listado de trámites</h3>
+            <h3 class="card-title text-bold m-0"><i class="fas fa-file-contract label-icon"></i>Listado de documentos de salida</h3>
         </div>
         
         <div class="px-4 pt-3">
@@ -231,7 +231,7 @@
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-right shadow-sm" aria-labelledby="ds-actions-{{ item.id }}" style="min-width: 230px; border-radius: 0.5rem; padding: 8px 0;">
 
-                                    <h6 class="dropdown-header text-uppercase" style="font-size: 0.65rem; font-weight: 700; color: #adb5bd; letter-spacing: 0.5px;">Trámite</h6>
+                                    <h6 class="dropdown-header text-uppercase" style="font-size: 0.65rem; font-weight: 500; color: #adb5bd; letter-spacing: 0.5px;">Trámite</h6>
 
                                     {% if item.estadoDocumentoSalida.id | default('') in [7] %}
                                         <button class="dropdown-item btn-asignar-tramite"
@@ -316,7 +316,7 @@
                                     {% endif %}
 
                                     <div class="dropdown-divider"></div>
-                                    <h6 class="dropdown-header text-uppercase" style="font-size: 0.65rem; font-weight: 700; color: #adb5bd; letter-spacing: 0.5px;">Documentos</h6>
+                                    <h6 class="dropdown-header text-uppercase" style="font-size: 0.65rem; font-weight: 500; color: #adb5bd; letter-spacing: 0.5px;">Documentos</h6>
                                     <button class="dropdown-item btn-view-doc-history"
                                             data-id="{{ item.id }}"
                                             data-url="{{ path('app_documento_salida_historial_documentos', {'id': item.id}) }}">
@@ -335,7 +335,7 @@
     <!-- Modals preserved -->
     <div class="modal fade" id="docSalidaHistoryModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,.2);">
+            <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: none;">
                 <div class="modal-header d-flex align-items-center justify-content-between"
                      style="background: #134679; color: white; border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 18px 24px;">
                     <h5 class="modal-title font-weight-bold mb-0"><i class="fas fa-folder-open mr-2"></i> Historial de Documentos</h5>
@@ -348,48 +348,48 @@
                     <!-- Tarjeta de persona -->
                     <div style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-radius: 12px; padding: 18px; margin-bottom: 20px; border: 1px solid #e2e8f0;">
                         <div class="d-flex align-items-center">
-                            <div id="hist2Avatar" style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #134679, #1a5898); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0; box-shadow: 0 3px 10px rgba(19,70,121,.3); letter-spacing: 1px;">--</div>
+                            <div id="hist2Avatar" style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #134679, #1a5898); color: white; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 16px; flex-shrink: 0; box-shadow: none; letter-spacing: 1px;">--</div>
                             <div style="margin-left: 14px; flex: 1; min-width: 0;">
-                                <div id="hist2PersonaName" style="font-weight: 700; font-size: 0.92rem; color: #1a2e44; line-height: 1.3;">—</div>
+                                <div id="hist2PersonaName" style="font-weight: 500; font-size: 0.92rem; color: #1a2e44; line-height: 1.3;">—</div>
                                 <div id="hist2Grado" style="font-size: 0.78rem; color: #64748b; margin-top: 2px;"></div>
                                 <div id="hist2Institucion" style="font-size: 0.78rem; color: #64748b;"></div>
                             </div>
-                            <span id="hist2Estado" style="background: #dbeafe; color: #134679; font-size: 0.7rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.4px; align-self: flex-start; white-space: nowrap; margin-left: 10px;">—</span>
+                            <span id="hist2Estado" style="background: #dbeafe; color: #134679; font-size: 0.7rem; font-weight: 500; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.4px; align-self: flex-start; white-space: nowrap; margin-left: 10px;">—</span>
                         </div>
                         <div class="d-flex" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; gap: 24px; flex-wrap: wrap;">
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">País</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">País</div>
                                 <div id="hist2Pais" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Fecha Salida</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Fecha Salida</div>
                                 <div id="hist2Fecha" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Estancia</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Estancia</div>
                                 <div id="hist2Estancia" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Consulta Embajada</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Consulta Embajada</div>
                                 <div id="hist2Embajada" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Entrega Pasaporte</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Entrega Pasaporte</div>
                                 <div id="hist2FechaEntrega" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Recogida Pasaporte</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Recogida Pasaporte</div>
                                 <div id="hist2FechaRecogida" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                         </div>
                     </div>
                     <div style="background:#f1f5f9;border-radius:10px;padding:4px;display:inline-flex;gap:2px;margin-bottom:16px;">
                         <a class="doc-tab-pill active" id="tab-doc-salida-tab" href="#tab-doc-salida"
-                           style="display:inline-flex;align-items:center;padding:7px 18px;border-radius:7px;font-size:0.82rem;font-weight:700;cursor:pointer;text-decoration:none;transition:all .2s;background:#134679;color:#fff;box-shadow:0 2px 6px rgba(19,70,121,.25);">
+                           style="display:inline-flex;align-items:center;padding:7px 18px;border-radius:7px;font-size:0.82rem;font-weight:500;cursor:pointer;text-decoration:none;transition:all .2s;background:#134679;color:#fff;box-shadow: none;">
                             <i class="fas fa-file-contract mr-2"></i> Documento de Salida
                         </a>
                         <a class="doc-tab-pill" id="tab-ficha-salida-tab" href="#tab-ficha-salida"
-                           style="display:inline-flex;align-items:center;padding:7px 18px;border-radius:7px;font-size:0.82rem;font-weight:700;cursor:pointer;text-decoration:none;transition:all .2s;background:transparent;color:#64748b;">
+                           style="display:inline-flex;align-items:center;padding:7px 18px;border-radius:7px;font-size:0.82rem;font-weight:500;cursor:pointer;text-decoration:none;transition:all .2s;background:transparent;color:#64748b;">
                             <i class="fas fa-file-invoice mr-2"></i> Ficha de Salida
                         </a>
                     </div>
@@ -402,10 +402,10 @@
                                 <table class="table mb-0" style="font-size: 0.85rem;">
                                     <thead>
                                         <tr style="background: #f1f5f9;">
-                                            <th style="color: #64748b; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none;">Documento específico</th>
-                                            <th style="color: #64748b; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none;">Fecha</th>
-                                            <th style="color: #64748b; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none;">Usuario</th>
-                                            <th style="color: #64748b; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none; text-align: right;">Acción</th>
+                                            <th style="color: #64748b; font-weight: 500; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none;">Documento específico</th>
+                                            <th style="color: #64748b; font-weight: 500; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none;">Fecha</th>
+                                            <th style="color: #64748b; font-weight: 500; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none;">Usuario</th>
+                                            <th style="color: #64748b; font-weight: 500; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none; text-align: right;">Acción</th>
                                         </tr>
                                     </thead>
                                     <tbody id="bodyDocSalida"></tbody>
@@ -417,10 +417,10 @@
                                 <table class="table mb-0" style="font-size: 0.85rem;">
                                     <thead>
                                         <tr style="background: #f1f5f9;">
-                                            <th style="color: #64748b; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none;">Documento origen</th>
-                                            <th style="color: #64748b; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none;">Fecha</th>
-                                            <th style="color: #64748b; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none;">Usuario</th>
-                                            <th style="color: #64748b; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none; text-align: right;">Acción</th>
+                                            <th style="color: #64748b; font-weight: 500; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none;">Documento origen</th>
+                                            <th style="color: #64748b; font-weight: 500; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none;">Fecha</th>
+                                            <th style="color: #64748b; font-weight: 500; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none;">Usuario</th>
+                                            <th style="color: #64748b; font-weight: 500; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; border-top: none; text-align: right;">Acción</th>
                                         </tr>
                                     </thead>
                                     <tbody id="bodyFichaSalida"></tbody>
@@ -439,7 +439,7 @@
     <!-- Modal Finalizar Salida (Viajando → Informe Ejecutivo) -->
     <div class="modal fade" id="modalFinalizarSalida" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
         <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,.2);">
+            <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: none;">
                 <div class="modal-header" style="background: #134679; color: white; border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 18px 24px;">
                     <h5 class="modal-title font-weight-bold"><i class="fas fa-plane-arrival mr-2"></i> Finalizar Salida</h5>
                 </div>
@@ -470,7 +470,7 @@
     <!-- Modal Informe Ejecutivo (Informe Ejecutivo → Finalizada) -->
     <div class="modal fade" id="modalInformeEjecutivo" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
         <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,.2);">
+            <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: none;">
                 <div class="modal-header" style="background: #134679; color: white; border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 18px 24px;">
                     <h5 class="modal-title font-weight-bold"><i class="fas fa-file-alt mr-2"></i> Adjuntar Informe Ejecutivo</h5>
                 </div>
@@ -500,7 +500,7 @@
     <!-- Modal Asignar Trámite -->
     <div class="modal fade" id="modalAsignarTramite" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
         <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,.2);">
+            <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: none;">
                 <div class="modal-header" style="background: #134679; color: white; border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 18px 24px;">
                     <h5 class="modal-title font-weight-bold"><i class="fas fa-address-book mr-2"></i> Asignar Trámites</h5>
                 </div>
@@ -510,37 +510,37 @@
                     <!-- Tarjeta de persona -->
                     <div style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-radius: 12px; padding: 18px; margin-bottom: 20px; border: 1px solid #e2e8f0;">
                         <div class="d-flex align-items-center">
-                            <div id="asigAvatar" style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #134679, #1a5898); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0; box-shadow: 0 3px 10px rgba(19,70,121,.3); letter-spacing: 1px;">--</div>
+                            <div id="asigAvatar" style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #134679, #1a5898); color: white; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 16px; flex-shrink: 0; box-shadow: none; letter-spacing: 1px;">--</div>
                             <div style="margin-left: 14px; flex: 1; min-width: 0;">
-                                <div id="asigPersonaName" style="font-weight: 700; font-size: 0.92rem; color: #1a2e44; line-height: 1.3;">—</div>
+                                <div id="asigPersonaName" style="font-weight: 500; font-size: 0.92rem; color: #1a2e44; line-height: 1.3;">—</div>
                                 <div id="asigGrado" style="font-size: 0.78rem; color: #64748b; margin-top: 2px;"></div>
                                 <div id="asigInstitucion" style="font-size: 0.78rem; color: #64748b;"></div>
                             </div>
-                            <span id="asigEstado" style="background: #dbeafe; color: #134679; font-size: 0.7rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.4px; align-self: flex-start; white-space: nowrap; margin-left: 10px;">—</span>
+                            <span id="asigEstado" style="background: #dbeafe; color: #134679; font-size: 0.7rem; font-weight: 500; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.4px; align-self: flex-start; white-space: nowrap; margin-left: 10px;">—</span>
                         </div>
                         <div class="d-flex" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; gap: 24px; flex-wrap: wrap;">
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">País</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">País</div>
                                 <div id="asigPais" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Fecha Salida</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Fecha Salida</div>
                                 <div id="asigFecha" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Estancia</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Estancia</div>
                                 <div id="asigEstancia" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Consulta Embajada</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Consulta Embajada</div>
                                 <div id="asigEmbajada" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Entrega Pasaporte</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Entrega Pasaporte</div>
                                 <div id="asigFechaEntrega" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Recogida Pasaporte</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Recogida Pasaporte</div>
                                 <div id="asigFechaRecogida" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                         </div>
@@ -565,7 +565,7 @@
     <!-- Modal Aprobar Trámites -->
     <div class="modal fade" id="modalAprobarTramites" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
         <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,.2);">
+            <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: none;">
                 <div class="modal-header" style="background: #134679; color: white; border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 18px 24px;">
                     <h5 class="modal-title font-weight-bold"><i class="fas fa-check-circle mr-2"></i> Aprobar Trámites</h5>
                 </div>
@@ -574,37 +574,37 @@
                     <!-- Tarjeta de persona -->
                     <div style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-radius: 12px; padding: 18px; margin-bottom: 20px; border: 1px solid #e2e8f0;">
                         <div class="d-flex align-items-center">
-                            <div id="aprobAvatar" style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #134679, #1a5898); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0; box-shadow: 0 3px 10px rgba(19,70,121,.3); letter-spacing: 1px;">--</div>
+                            <div id="aprobAvatar" style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #134679, #1a5898); color: white; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 16px; flex-shrink: 0; box-shadow: none; letter-spacing: 1px;">--</div>
                             <div style="margin-left: 14px; flex: 1; min-width: 0;">
-                                <div id="aprobPersonaName" style="font-weight: 700; font-size: 0.92rem; color: #1a2e44; line-height: 1.3;">—</div>
+                                <div id="aprobPersonaName" style="font-weight: 500; font-size: 0.92rem; color: #1a2e44; line-height: 1.3;">—</div>
                                 <div id="aprobGrado" style="font-size: 0.78rem; color: #64748b; margin-top: 2px;"></div>
                                 <div id="aprobInstitucion" style="font-size: 0.78rem; color: #64748b;"></div>
                             </div>
-                            <span id="aprobEstadoActual" style="background: #dbeafe; color: #134679; font-size: 0.7rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.4px; align-self: flex-start; white-space: nowrap; margin-left: 10px;">—</span>
+                            <span id="aprobEstadoActual" style="background: #dbeafe; color: #134679; font-size: 0.7rem; font-weight: 500; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.4px; align-self: flex-start; white-space: nowrap; margin-left: 10px;">—</span>
                         </div>
                         <div class="d-flex" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; gap: 24px; flex-wrap: wrap;">
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">País</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">País</div>
                                 <div id="aprobPais" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Fecha Salida</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Fecha Salida</div>
                                 <div id="aprobFecha" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Estancia</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Estancia</div>
                                 <div id="aprobEstancia" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Consulta Embajada</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Consulta Embajada</div>
                                 <div id="aprobEmbajada" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Entrega Pasaporte</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Entrega Pasaporte</div>
                                 <div id="aprobFechaEntrega" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Recogida Pasaporte</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Recogida Pasaporte</div>
                                 <div id="aprobFechaRecogida" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                         </div>
@@ -625,7 +625,7 @@
     <!-- Modal Asignar Fecha Salida / Regreso -->
     <div class="modal fade" id="modalFechaSalidaRegreso" tabindex="-1" role="dialog" aria-hidden="true" data-backdrop="static">
         <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,.2);">
+            <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: none;">
                 <div class="modal-header" style="background: #134679; color: white; border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 18px 24px;">
                     <h5 class="modal-title font-weight-bold"><i class="fas fa-plane-departure mr-2"></i> Asignar Fechas de Salida y Regreso</h5>
                 </div>
@@ -635,33 +635,33 @@
                     <!-- Tarjeta de persona -->
                     <div style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-radius: 12px; padding: 18px; margin-bottom: 20px; border: 1px solid #e2e8f0;">
                         <div class="d-flex align-items-center">
-                            <div id="fechaAvatar" style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #134679, #1a5898); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0; box-shadow: 0 3px 10px rgba(19,70,121,.3); letter-spacing: 1px;">--</div>
+                            <div id="fechaAvatar" style="width: 48px; height: 48px; border-radius: 50%; background: linear-gradient(135deg, #134679, #1a5898); color: white; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 16px; flex-shrink: 0; box-shadow: none; letter-spacing: 1px;">--</div>
                             <div style="margin-left: 14px; flex: 1; min-width: 0;">
-                                <div id="fechaPersonaName" style="font-weight: 700; font-size: 0.92rem; color: #1a2e44; line-height: 1.3;">—</div>
+                                <div id="fechaPersonaName" style="font-weight: 500; font-size: 0.92rem; color: #1a2e44; line-height: 1.3;">—</div>
                                 <div id="fechaGrado" style="font-size: 0.78rem; color: #64748b; margin-top: 2px;"></div>
                                 <div id="fechaInstitucion" style="font-size: 0.78rem; color: #64748b;"></div>
                             </div>
-                            <span id="fechaEstado" style="background: #dbeafe; color: #134679; font-size: 0.7rem; font-weight: 700; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.4px; align-self: flex-start; white-space: nowrap; margin-left: 10px;">—</span>
+                            <span id="fechaEstado" style="background: #dbeafe; color: #134679; font-size: 0.7rem; font-weight: 500; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.4px; align-self: flex-start; white-space: nowrap; margin-left: 10px;">—</span>
                         </div>
                         <div class="d-flex" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; gap: 24px; flex-wrap: wrap;">
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">País</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">País</div>
                                 <div id="fechaPais" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Estancia (días)</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Estancia (días)</div>
                                 <div id="fechaEstancia" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Consulta Embajada</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Consulta Embajada</div>
                                 <div id="fechaEmbajada" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Entrega Pasaporte</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Entrega Pasaporte</div>
                                 <div id="fechaFechaEntrega" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                             <div>
-                                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Recogida Pasaporte</div>
+                                <div style="font-size: 0.65rem; font-weight: 500; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px;">Recogida Pasaporte</div>
                                 <div id="fechaFechaRecogida" style="font-size: 0.82rem; font-weight: 600; color: #1a2e44;">—</div>
                             </div>
                         </div>
@@ -866,7 +866,7 @@
                         <i class="far fa-clock mr-1" style="color: #94a3b8;"></i>${doc.fecha}
                     </td>
                     <td style="padding: 12px 16px; vertical-align: middle;">
-                        <span style="background: #e8edf5; color: #134679; font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 20px; display: inline-block;">
+                        <span style="background: #e8edf5; color: #134679; font-size: 0.72rem; font-weight: 500; padding: 3px 10px; border-radius: 20px; display: inline-block;">
                             <i class="fas fa-user mr-1"></i>${doc.usuario}
                         </span>
                     </td>
@@ -1056,10 +1056,10 @@
 
                     let header = `
                         <div class="d-flex align-items-center justify-content-between mb-3">
-                            <span style="font-size:0.72rem;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.7px;">
+                            <span style="font-size:0.72rem;font-weight:500;color:#64748b;text-transform:uppercase;letter-spacing:.7px;">
                                 ${total} trámite${total !== 1 ? 's' : ''}
                             </span>
-                            <span id="aprobCounter" style="font-size:0.78rem;font-weight:700;color:#134679;">
+                            <span id="aprobCounter" style="font-size:0.78rem;font-weight:500;color:#134679;">
                                 ${totalListo}/${total} completados
                             </span>
                         </div>
@@ -1097,7 +1097,7 @@
                                     <div class="tramite-num" style="width:26px;height:26px;border-radius:50%;
                                                 background:${bgNum};color:white;
                                                 display:flex;align-items:center;justify-content:center;
-                                                font-size:0.7rem;font-weight:700;flex-shrink:0;
+                                                font-size:0.7rem;font-weight:500;flex-shrink:0;
                                                 transition:background .25s ease;">${idx + 1}</div>
                                     <div style="margin-left:12px;min-width:0;">
                                         <div class="tramite-nombre" style="font-size:0.88rem;font-weight:600;
@@ -1117,7 +1117,7 @@
                                                padding:3px;cursor:${toggleCursor};transition:background .25s ease;position:relative;
                                                ${bloqueado ? 'opacity:0.5;' : ''}">
                                         <span class="toggle-thumb" style="width:22px;height:22px;border-radius:50%;background:white;
-                                                     box-shadow:0 1px 4px rgba(0,0,0,.2);
+                                                     box-shadow: none;
                                                      transform:translateX(${thumbX});
                                                      transition:transform .25s ease;display:block;"></span>
                                     </span>

@@ -1,0 +1,59 @@
+/* Estilo común de movilidad, pasaportes y planes de misión. */
+.module-tramites .content-wrapper {background:#f5f7fa;}
+.module-tramites :is(.card,.card-lux,.fs-section,.fs-persona,.persona-card,.persona-row,.modal-content,.dropdown-menu,.fs-persona-avatar,.shadow,.shadow-sm,.shadow-lg) {box-shadow:none!important;}
+.module-tramites :is(.card-luxury,.card-lux,.fs-section,.persona-card) {border:1px solid #dde5ec!important;border-radius:8px;}
+.module-tramites .card > .card-header {display:flex;align-items:center;flex-wrap:wrap;gap:16px;background:#fff!important;border-bottom:1px solid #dde5ec;padding:18px 22px;}
+.module-tramites :is(.card-title,.card-lux-title,.fs-title) {float:none!important;color:#102f4f!important;font-size:20px!important;font-weight:500!important;line-height:1.35;margin:0;}
+.module-tramites .fs-title {border:0;padding:0;margin-bottom:22px;}
+.module-tramites :is(.card-title,.fs-title) small {font-size:13px;font-weight:400;}
+.module-tramites :is(.tramites-header-actions,.td-header-actions) {display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-left:auto;}
+.module-tramites :is(.tramites-header-actions,.td-header-actions) :is(a,button) {white-space:nowrap;flex:0 0 auto;}
+.module-tramites :is(.btn-lux-sm,.btn-lux,.pm-btn) {font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;min-height:36px;border-radius:6px;}
+.module-tramites :is(.btn-lux-primary,.btn-primary,.fs-btn-primary) {background:#1769aa!important;border-color:#1769aa!important;color:#fff!important;}
+.module-tramites .sgu-export-excel {background:#edf3f8!important;color:#17446f!important;border:1px solid #d6e2ec!important;}
+.module-tramites :is(.form-label,.fs-label,.filter-label) {font-size:13px!important;font-weight:500!important;letter-spacing:0;text-transform:none;line-height:1.5;color:#52677a;}
+.module-tramites :is(.form-control,.custom-select,.select2-container--default .select2-selection--single) {border:1px solid #cbd5df!important;border-radius:6px;font-size:14px;min-height:38px;}
+.module-tramites select.form-control {padding-top:6px;padding-bottom:6px;}
+.module-tramites .select2-container {max-width:100%;}
+.module-tramites :is(input,select,textarea,button,a):focus-visible {outline:2px solid #1769aa;outline-offset:2px;}
+.module-tramites :is(.form-control,.custom-select):focus {border-color:#1769aa!important;box-shadow:none!important;}
+.module-tramites :is(.section-divider,.fs-section-title) {font-weight:500!important;font-size:14px!important;letter-spacing:0!important;text-transform:none!important;color:#17446f!important;}
+.module-tramites .fs-section-title {background:#f5f8fb;}
+.module-tramites :is(.config-table th,.table thead th) {font-weight:500!important;font-size:13px!important;color:#435466;background:#f1f5f9;white-space:normal;}
+.module-tramites .table td {font-size:14px;line-height:1.45;}
+.module-tramites .table .btn {border-radius:5px;}
+.module-tramites .card-footer {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;background:#fff;border-top:1px solid #dde5ec;}
+.module-tramites .card-footer .mr-2 {margin-right:0!important;}
+.module-tramites .tramites-list-search {display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:18px 22px 0;}
+.module-tramites .tramites-list-search .dataTables_filter {text-align:left!important;}
+.module-tramites .tramites-list-search .dataTables_filter {flex:1 1 260px;min-width:0;max-width:520px;}
+.module-tramites .tramites-list-search .dataTables_filter label {display:flex;flex-direction:column;gap:4px;width:100%;}
+.module-tramites .tramites-list-search .dataTables_filter input {width:100%!important;max-width:100%;margin-left:0!important;}
+.module-tramites .tramites-list-search .dataTables_length label {display:flex;align-items:center;gap:8px;white-space:nowrap;margin-bottom:0;}
+.module-tramites .tramites-list-search .dataTables_length select {width:80px!important;}
+.module-tramites .tramites-list-search label {font-size:13px;font-weight:500;}
+.module-tramites .tramites-list-filters {display:flex;flex-wrap:wrap;gap:16px;padding:16px 22px 0;}
+.module-tramites .tramites-list-filter {flex:1 1 220px;max-width:460px;}
+.module-tramites .tramites-list-filter label {display:block;font-size:13px;font-weight:500;margin-bottom:6px;}
+.module-tramites .tramites-list-filter select {width:100%;}
+.module-tramites .tramites-back-link {display:inline-flex;align-items:center;gap:8px;margin-bottom:16px;}
+.module-tramites .search-accordion .card-header {padding:12px 16px;font-size:14px;}
+.module-tramites .search-accordion .card-title {font-size:14px!important;}
+.module-tramites .modal-title {font-size:19px;font-weight:500;}
+.module-tramites .modal-body label {font-weight:500;}
+.module-tramites .plan-selector-wrap {background:#fff!important;border-bottom:1px solid #dde5ec;border-radius:8px 8px 0 0!important;}
+.module-tramites :is(.plan-selector-title,.plan-selector-icon) {color:#102f4f!important;}
+.module-tramites .plan-selector-label {color:#647586!important;font-weight:500;text-transform:none;letter-spacing:0;}
+.module-tramites .plan-select-styled {background:#f5f8fb!important;color:#102f4f!important;border:1px solid #cbd5df!important;min-height:40px;font-size:14px;}
+.module-tramites .stat-icon {background:#edf3f8!important;color:#1769aa!important;}
+.module-tramites .dataTables_wrapper {min-width:0;max-width:100%;}
+.module-tramites .dataTables_paginate .pagination {flex-wrap:wrap;gap:3px;}
+@media(max-width:767px) {
+    .module-tramites .card > .card-header {padding:16px;align-items:flex-start;}
+    .module-tramites :is(.tramites-header-actions,.td-header-actions) {margin-left:0;width:100%;}
+    .module-tramites .tramites-list-search,.module-tramites .tramites-list-filters {padding-left:16px;padding-right:16px;}
+    .module-tramites .tramites-list-search > div {width:100%;}
+    .module-tramites .tramites-list-search input {max-width:100%;}
+    .module-tramites .fs-persona {flex-wrap:wrap;padding:16px;}
+    .module-tramites .tramites-list-filter {max-width:none;}
+}
