@@ -20,6 +20,12 @@ nbproject
 # Local secrets and generated authentication keys
 /config/jwt/*.pem
 /acceso.txt
+/acceso.md
+/.codex/
+/aceeso_fuc.txt
+/Interoperabilidad/*acceso*
+/sgu-*.tar
+/sgu-*.tar.gz
 
 # Database backups and local exports
 /backups/

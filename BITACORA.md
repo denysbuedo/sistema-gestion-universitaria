@@ -524,3 +524,24 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
 - Registro UTC: 2026-11-30T02:57:59+00:00. Roadmap compartido actualizado. La consolidación
   del cierre institucional corresponde a Interoperabilidad/Identidad. No se amplió
   el grupo LDAP ni se implementó aprovisionamiento automático.
+
+### 2026-12-03 — Publicación de avances y pendientes de Internacionalización
+
+- El usuario autorizó subir los cambios a GitHub ante la indisponibilidad del
+  bastión (SSH devuelve `Connection reset`). Publicar únicamente en `dev`.
+- Se incorporan las mejoras locales de diseño de Trámites internacionales,
+  filtros por institución/país y adaptación móvil. Su revisión anterior incluyó
+  26 pruebas, 210 aserciones y comprobaciones de navegador. No están desplegadas.
+- Correcciones preparadas: puntuación Unicode en nombres de acciones y
+  nomencladores, incluidos guiones tipográficos; selector de institución cubana
+  de Convenios incluye el MES activo sin reclasificarlo como Órgano Central.
+  Cinco pruebas de puntuación aprobadas.
+- Migración `Version20261203090000` preparada para sincronizar la secuencia de
+  instituciones extranjeras con bloqueo de tabla y sin retrocederla ni alterar
+  registros. Pendiente de revisar y aplicar en producción con respaldo previo.
+- Pendientes por falta de SSH: comprobar rol y permisos del usuario reportante,
+  confirmar la secuencia remota, desplegar las correcciones y validar las altas
+  reales. Las incidencias productivas no se consideran cerradas.
+- Se añaden los dos informes PDF solicitados en `docs/informes`. Los archivos
+  de acceso, credenciales, materiales temporales y paquetes de despliegue quedan
+  fuera de la publicación.
