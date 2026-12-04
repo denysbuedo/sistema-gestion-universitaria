@@ -608,3 +608,30 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
 - Reversión de código: restaurar `current` a `20261129-mes-pilot-426a6f4` y recargar
   PHP-FPM. No retroceder la secuencia ni restaurar masivamente la base.
   Pendiente: validación del usuario de altas reales de institución y acciones.
+
+### 2026-12-04 — Ficha de salida: entidad de la persona y cabecera plana
+
+- Revisión `06b6c9d4a18a3a82ded869e62c6f5632c6f42de3`, desplegada en
+  `/var/www/akademos/releases/20261204-travel-06b6c9d`. La foto y el nombre
+  aparecen sin borde ni sombra; se muestra la estructura superior y sus siglas.
+- El alta V2 preselecciona la entidad de la persona, con búsqueda de ancestro
+  como alternativa. El selector admite entidades reales, incluido Órgano Central.
+- Fichas y documentos de salida utilizan ahora `entidad_cubana_id`. La migración
+  `Version20261204190000` conserva las columnas universitarias históricas y copia
+  su correspondencia con estructuras; aborta ante referencias sin correspondencia.
+  La aprobación continúa trasladando la entidad al documento de salida.
+- Respaldo completo verificado con pg_restore antes del cambio:
+  `/var/backups/akademos/20261204-travel-06b6c9d`. Incluye configuración protegida,
+  referencia a la release anterior, SQL y resultados. Cantidades y huellas de
+  referencias históricas de ambas tablas permanecieron iguales.
+- Validación local: 24 pruebas, 140 aserciones; tres plantillas válidas.
+  Producción: formulario de persona 205 y listados de fichas/documentos HTTP 200;
+  entidad seleccionada, estructura superior y estilo plano comprobados mediante
+  renderizado autenticado en memoria, sin crear fichas. Salud, login y CSS HTTP 200
+  por HTTPS; inicio OIDC 302. Activación atómica y recarga de PHP-FPM.
+- Reversión de código anterior a nuevas altas: apuntar current a
+  `20261204-pending-370ae2a` y recargar PHP-FPM. No eliminar las columnas nuevas:
+  las altas de entidades sin equivalente universitario necesitan sus vínculos y
+  no son compatibles con el selector antiguo. No restaurar la base indiscriminadamente.
+- Pendiente: revisión visual y registro funcional del usuario. Sin cambios en
+  roles, vínculos OIDC, configuración de identidad ni funciones pendientes de RRHH.
