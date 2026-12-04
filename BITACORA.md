@@ -669,3 +669,37 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
   conservando las tablas nuevas. El código anterior solo presenta una institución
   por lado; no usarlo para editar participantes múltiples durante una reversión.
 - Pendiente: validación visual y funcional del usuario en producción.
+
+### 2026-12-04 — Responsables específicos de las acciones de convenios
+
+- Revisión `b5875636351b28cd129aff79fa7f26b5b2d0dc1e`, release activa
+  `/var/www/akademos/releases/20261204-actions-b587563`.
+- Cada acción selecciona una o varias instituciones por nombre, agrupadas en
+  cubanas y extranjeras y limitadas a las participantes de su convenio. No se
+  preseleccionan todas. La validación del servidor rechaza instituciones ajenas
+  y exige al menos una responsable.
+- Las acciones y el detalle del instrumento muestran únicamente sus responsables
+  guardadas. Se incorporó Modificar acción para corregir asignaciones existentes,
+  con precarga de selección y cancelación de edición.
+- La migración `Version20261204210000` añade dos tablas y conserva las acciones
+  anteriores. Las asignaciones antiguas por parte cubana/extranjera/ambas se
+  convierten en referencias explícitas de las participantes de ese momento.
+  Incorporar nuevas instituciones al convenio no amplía las responsables de una
+  acción ya guardada. Registros antiguos sin institución identificada se indican
+  como tales, sin inventar una asociación.
+- Validación local: 25 pruebas, 254 aserciones. Incluyen selección de una cubana
+  y una extranjera de un convenio múltiple, rechazo de una ajena, edición de la
+  acción para conservar solo una extranjera y preservación del instrumento.
+  Ocho plantillas y contenedor válidos.
+- Respaldo completo verificado con pg_restore y configuración protegida en
+  `/var/backups/akademos/20261204-actions-b587563`. Los siete archivos del paquete
+  se cotejaron por SHA-256. Cantidades y huella de acciones/atribución antigua sin
+  cambios tras migración y activación.
+- Siete lecturas autenticadas HTTP 200, incluida edición de una acción existente;
+  opciones limitadas a participantes, selección nueva vacía y precarga anterior
+  comprobadas. JavaScript renderizado válido. Salud/login HTTPS 200 y OIDC 302.
+  No se crearon ni editaron acciones reales durante estas comprobaciones.
+- Reversión de código a `20261204-participants-7ba9a81` con recarga de PHP-FPM,
+  conservando las tablas nuevas. El código anterior solo interpreta partes; no
+  utilizarlo para modificar estas asignaciones durante una reversión.
+- Pendiente: comprobación visual y funcional del usuario en producción.
