@@ -567,3 +567,44 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
 - Instrucciones de instalación, ejecución manual, migraciones expresas y reversión
   incorporadas a `docs/despliegue-ubuntu.md`. Estado: preparado, sin instalar ni
   habilitar y sin modificar producción durante este bloque.
+
+### 2026-12-04 — Despliegue de pendientes de Internacionalización
+
+- El usuario confirmó el restablecimiento del acceso y autorizó el despliegue.
+  Release activa: `/var/www/akademos/releases/20261204-pending-370ae2a`.
+  Revisión de cambios: `370ae2a0a5575b283a231f6caa8dd5abfcf6dce6` sobre la
+  release previa `20261129-mes-pilot-426a6f4`, conservando dependencias, secretos,
+  claves JWT y subidas. Se aplicó un paquete diferencial de 57 archivos.
+- Incluye el diseño de Trámites, filtros, adaptación móvil, puntuación Unicode
+  en los nomencladores y MES en el selector de institución cubana de Convenios,
+  sin reclasificarlo ni confundirlo con Órgano Central.
+- Diagnóstico productivo: máximo de instituciones extranjeras 292; secuencia
+  en 93. Doctrine utiliza una secuencia explícita sin asociación OWNED BY.
+  Se ajustó la migración `Version20261203090000` para contemplar ese legado;
+  se aplicó su SQL en transacción como propietario y se registró en Doctrine.
+  El siguiente ID se comprobó mayor al máximo; la prueba consumió un ID sin crear
+  registros. La secuencia nunca retrocede.
+- Respaldo completo verificado antes del cambio:
+  `/var/backups/akademos/20261204-pending-370ae2a`. Incluye referencia a la release
+  previa, configuración protegida, estado inicial de secuencia y comprobaciones
+  de cantidades y huella de identidades. Las filas de instituciones, convenios y
+  acciones se mantuvieron, igual que los vínculos OIDC y roles principales.
+- Antes de activar: nueve lecturas del verificador y doce rutas adicionales de
+  Convenios/Trámites respondieron 200 con sesión administrativa en memoria;
+  selector MES/Órgano Central y tres variantes de puntuación validados.
+  Se validaron 46 plantillas y se preparó la caché.
+- Activación atómica y recarga de PHP-FPM. HTTPS con TLS válido a través del
+  HAProxy: salud, login, CSS y JS nuevos 200; `/oidc/login` 302. Sin errores en el
+  registro Nginx al finalizar. Los 57 archivos se cotejaron contra el manifiesto.
+- Roles revisados: Administrador DRI y Especialista DRI tienen gestión de
+  instituciones extranjeras; Director DRI_IES tiene gestión de Convenios, pero no
+  esa funcionalidad. No se concedieron ni retiraron permisos durante el despliegue.
+- Se instaló `/usr/local/sbin/sgu-deploy` y sus verificadores. No hay servicio de
+  runner registrado, no se modificó sudoers y la automatización no está activa.
+  Las nuevas funciones pendientes de RRHH continúan deshabilitadas.
+- Se corrigió el empaquetador para forzar LF desde Windows; core.autocrlf podía
+  producir scripts Bash con CRLF. Pruebas locales: siete de empaquetado y cinco
+  de puntuación aprobadas. El paquete desplegado usa blobs Git sin conversión.
+- Reversión de código: restaurar `current` a `20261129-mes-pilot-426a6f4` y recargar
+  PHP-FPM. No retroceder la secuencia ni restaurar masivamente la base.
+  Pendiente: validación del usuario de altas reales de institución y acciones.
