@@ -11,7 +11,8 @@ import tarfile
 
 def package(ref, output):
     commit = subprocess.check_output(['git', 'rev-parse', '--verify', ref + '^{commit}'], text=True).strip()
-    source = subprocess.check_output(['git', 'archive', '--format=tar', commit])
+    # En Windows, core.autocrlf puede convertir los scripts del archivo a CRLF.
+    source = subprocess.check_output(['git', '-c', 'core.autocrlf=false', '-c', 'core.eol=lf', 'archive', '--format=tar', commit])
     files = {}
     excluded = {'.env', '.env.local', '.env.local.php', 'acceso.txt', 'acceso.md', 'aceeso_fuc.txt', 'codex.txt'}
     with tarfile.open(fileobj=io.BytesIO(source)) as archive:
