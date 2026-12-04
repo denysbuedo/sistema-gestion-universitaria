@@ -23,6 +23,10 @@ DO $$
 DECLARE seq text; highest bigint; current_value bigint;
 BEGIN
     seq := pg_get_serial_sequence('tramite.tbd_institucion_extranjera', 'id');
+    -- El legado usa esta secuencia explícita de Doctrine sin OWNED BY.
+    IF seq IS NULL THEN
+        seq := to_regclass('tramite.tbd_institucion_extranjera_id_seq')::text;
+    END IF;
     IF seq IS NULL THEN RAISE EXCEPTION 'No se encontró la secuencia de instituciones extranjeras'; END IF;
     SELECT MAX(id) INTO highest FROM tramite.tbd_institucion_extranjera;
     IF highest IS NOT NULL THEN
