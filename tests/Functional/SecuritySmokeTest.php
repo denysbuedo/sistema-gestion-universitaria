@@ -405,6 +405,52 @@ class SecuritySmokeTest extends WebTestCase
         }
     }
 
+    public function testTravelFormDefaultsToTheSelectedPersonsEntityAndShowsItsParent(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->fixtureAdminUser($client), 'main');
+        $basic = $this->getOrCreateBasicUser($client);
+        $em = $client->getContainer()->get(EntityManagerInterface::class);
+        $institution = new \App\Entity\Estructura\Estructura();
+        $institution->setNombre('Entidad QA de movilidad');
+        $institution->setSiglas('OCQA');
+        $institution->setEsEntidad(true);
+        $department = new \App\Entity\Estructura\Estructura();
+        $department->setNombre('Direccion QA de movilidad');
+        $department->setEsEntidad(false);
+        $department->setEstructura($institution);
+        $reference = $em->getRepository(\App\Entity\Estructura\Estructura::class)->findOneBy([]);
+        foreach ([$institution, $department] as $structure) {
+            $structure->setMunicipio($reference->getMunicipio());
+            $structure->setProvincia($reference->getProvincia());
+            $structure->setDireccion('Direccion de prueba');
+        }
+        $person = new Persona();
+        $person->setPrimerNombre('Piloto');
+        $person->setCarnetIdentidad('TRAVELQA001');
+        $person->setFechaNacimiento(new \DateTime('2000-01-01'));
+        $person->setUsuario($basic);
+        $person->setEntidad($institution);
+        $person->setEstructura($department);
+        foreach ([$institution, $department, $person] as $record) { $em->persist($record); }
+        $em->flush();
+        $personId = $person->getId();
+        $institutionId = $institution->getId();
+        $departmentId = $department->getId();
+        $em->clear();
+        try {
+            $client->request('GET', '/tramite/ficha_salida/' . $personId . '/registrar-v2');
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists('select[name="ficha_salida[institucionCubana]"] option[selected][value="' . $institutionId . '"]');
+            self::assertSelectorTextContains('.fs-persona-meta', '(OCQA) Direccion QA de movilidad');
+            self::assertSelectorTextContains('.fs-persona-meta', 'Estructura superior: Entidad QA de movilidad');
+        } finally {
+            $db = $client->getContainer()->get(EntityManagerInterface::class)->getConnection();
+            $db->executeStatement('DELETE FROM personal.tbd_persona WHERE id = ?', [$personId]);
+            $db->executeStatement('DELETE FROM estructura.tbd_estructura WHERE id IN (?, ?)', [$departmentId, $institutionId]);
+        }
+    }
+
     public function testLocalAdministratorRoleRemainsAuthoritativeAfterUserRefresh(): void
     {
         $client = static::createClient();

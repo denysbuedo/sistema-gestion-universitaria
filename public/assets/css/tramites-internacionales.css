@@ -1,5 +1,6 @@
 /* Estilo común de movilidad, pasaportes y planes de misión. */
 .module-tramites .content-wrapper {background:#f5f7fa;}
+.module-tramites .fs-persona {border:0!important;box-shadow:none!important;}
 .module-tramites :is(.card,.card-lux,.fs-section,.fs-persona,.persona-card,.persona-row,.modal-content,.dropdown-menu,.fs-persona-avatar,.shadow,.shadow-sm,.shadow-lg) {box-shadow:none!important;}
 .module-tramites :is(.card-luxury,.card-lux,.fs-section,.persona-card) {border:1px solid #dde5ec!important;border-radius:8px;}
 .module-tramites .card > .card-header {display:flex;align-items:center;flex-wrap:wrap;gap:16px;background:#fff!important;border-bottom:1px solid #dde5ec;padding:18px 22px;}

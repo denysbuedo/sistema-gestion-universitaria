@@ -22,7 +22,10 @@
         <div class="fs-persona-meta">
             <span><i class="fas fa-id-card"></i>{{ persona.carnetIdentidad }}</span>
             {% if persona.responsabilidad is not null %}<span><i class="fas fa-briefcase"></i>{{ persona.responsabilidad.nombre }}</span>{% endif %}
-            {% if persona.estructura is not null %}<span><i class="fas fa-building"></i>{{ persona.estructura.nombre }}</span>{% endif %}
+            {% if persona.estructura is not null %}
+                <span><i class="fas fa-building"></i>{% if persona.estructura.estructura and persona.estructura.estructura.siglas %}({{ persona.estructura.estructura.siglas }}) {% endif %}{{ persona.estructura.nombre }}</span>
+                {% if persona.estructura.estructura %}<span><i class="fas fa-sitemap"></i>Estructura superior: {{ persona.estructura.estructura.nombre }}</span>{% endif %}
+            {% endif %}
         </div>
     </div>
 </div>

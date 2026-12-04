@@ -4,7 +4,7 @@ namespace App\Form\Tramite;
 
 use App\Entity\Economia\ConceptoGasto;
 use App\Entity\Estructura\Pais;
-use App\Entity\Institucion\Institucion;
+use App\Entity\Estructura\Estructura;
 use App\Entity\Tramite\ConceptoSalida;
 use App\Entity\Tramite\FichaSalida;
 use App\Entity\Tramite\InstitucionExtranjera;
@@ -29,11 +29,11 @@ class FichaSalidaType extends AbstractType
     {
         $builder
             ->add('institucionCubana', EntityType::class, [
-                'class' => Institucion::class,
+                'class' => Estructura::class,
                 'label' => 'Institución cubana',
                 'choice_label' => 'nombre',
                 'query_builder' => function (EntityRepository $er) {
-                    return $er->createQueryBuilder('u')->where('u.activo = true')->orderBy('u.nombre', 'ASC');
+                    return $er->createQueryBuilder('u')->where('u.activo = true')->andWhere('(u.esEntidad = true OR u.siglas = :mes)')->setParameter('mes', 'MES')->orderBy('u.nombre', \SortDirection::Ascending);
                 },
                 'placeholder' => 'Seleccione',
                 'empty_data' => null,

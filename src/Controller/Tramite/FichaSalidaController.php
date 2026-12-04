@@ -29,6 +29,7 @@ use App\Repository\Tramite\TramiteRepository;
 use App\Services\PdfService;
 use App\Services\Utils;
 use App\Services\UploadedDocumentStorage;
+use App\Services\PersonaInstitutionResolver;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -165,10 +166,11 @@ class FichaSalidaController extends AbstractController
      * @return Response
      */
     #[Route('/{id}/registrar-v2', name: 'app_ficha_salida_registrar_v2', methods: ['GET', 'POST'])]
-    public function registrarV2(Request $request, PdfService $pdfService, DocumentoSalidaRepository $documentoSalidaRepository, PasaporteRepository $pasaporteRepository, Persona $persona, ConceptoGastoRepository $conceptoGastoRepository, FichaSalidaConceptoGastoRepository $fichaSalidaConceptoGastoRepository, FichaSalidaRepository $fichaSalidaRepository, EstadoFichaSalidaRepository $estadoFichaSalidaRepository, FichaSalidaEstadoRepository $fichaSalidaEstadoRepository, UploadedDocumentStorage $storage)
+    public function registrarV2(Request $request, PdfService $pdfService, DocumentoSalidaRepository $documentoSalidaRepository, PasaporteRepository $pasaporteRepository, Persona $persona, ConceptoGastoRepository $conceptoGastoRepository, FichaSalidaConceptoGastoRepository $fichaSalidaConceptoGastoRepository, FichaSalidaRepository $fichaSalidaRepository, EstadoFichaSalidaRepository $estadoFichaSalidaRepository, FichaSalidaEstadoRepository $fichaSalidaEstadoRepository, UploadedDocumentStorage $storage, PersonaInstitutionResolver $institutionResolver)
     {
 //        try {
         $entidad = new FichaSalida();
+        $entidad->setInstitucionCubana($institutionResolver->resolve($persona));
         $form = $this->createForm(FichaSalidaType::class, $entidad, ['action' => 'registrar-v2']);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {

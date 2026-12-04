@@ -4,6 +4,7 @@ namespace App\Entity\Tramite;
 
 use App\Entity\BaseEntity;
 use App\Entity\Estructura\Pais;
+use App\Entity\Estructura\Estructura;
 use App\Entity\Personal\Persona;
 use Doctrine\ORM\Mapping as ORM;
 use App\Entity\Institucion\Institucion;
@@ -22,9 +23,14 @@ class DocumentoSalida extends BaseEntity
     #[ORM\ManyToOne(targetEntity: \App\Entity\Personal\Persona::class)]
     private ?Persona $persona;
 
-    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
-    #[ORM\ManyToOne(targetEntity: \App\Entity\Institucion\Institucion::class)]
-    private ?Institucion $institucionCubana;
+    // Conserva la relación histórica para consulta y compatibilidad de datos.
+    #[ORM\JoinColumn(name: 'institucion_cubana_id', nullable: true, onDelete: 'CASCADE')]
+    #[ORM\ManyToOne(targetEntity: Institucion::class)]
+    private ?Institucion $institucionCubanaLegado = null;
+
+    #[ORM\JoinColumn(name: 'entidad_cubana_id', nullable: true)]
+    #[ORM\ManyToOne(targetEntity: Estructura::class)]
+    private ?Estructura $institucionCubana = null;
 
     #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
     #[ORM\ManyToOne(targetEntity: \App\Entity\Estructura\Pais::class)]
@@ -127,17 +133,17 @@ class DocumentoSalida extends BaseEntity
     }
 
     /**
-     * @return Institucion|null
+     * @return Estructura|null
      */
-    public function getInstitucionCubana(): ?Institucion
+    public function getInstitucionCubana(): ?Estructura
     {
-        return $this->institucionCubana;
+        return $this->institucionCubana ?? $this->institucionCubanaLegado?->getEstructura();
     }
 
     /**
-     * @param Institucion|null $institucionCubana
+     * @param Estructura|null $institucionCubana
      */
-    public function setInstitucionCubana(?Institucion $institucionCubana): void
+    public function setInstitucionCubana(?Estructura $institucionCubana): void
     {
         $this->institucionCubana = $institucionCubana;
     }
