@@ -545,3 +545,25 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
 - Se añaden los dos informes PDF solicitados en `docs/informes`. Los archivos
   de acceso, credenciales, materiales temporales y paquetes de despliegue quedan
   fuera de la publicación.
+
+### 2026-12-03 — Dos vías de despliegue preparadas
+
+- Se preparó empaquetado por commit y SHA-256, verificación del manifiesto y
+  un script manual para Ubuntu que crea respaldo completo, release separada,
+  pruebas de lectura, cambio atómico y reversión de código ante fallo posterior.
+  No restaura automáticamente la base ni ejecuta todas las migraciones pendientes.
+- Workflow de producción para `main`, automático por push o manual por SHA
+  aprobado, con runner interno Linux `sgu-production`. La variable
+  `SGU_DEPLOY_ENABLED` debe activarse expresamente tras la instalación y pruebas.
+  Los push a `dev` no despliegan; no se promovió ni modificó `main`.
+- El runner recoge trabajos por HTTPS saliente; no depende de SSH entrante por
+  el bastión. Requiere VM operativa y conectividad a GitHub. Su instalación inicial,
+  autorización limitada y verificación real dependen de recuperar acceso por TI.
+- Configuración protegida y credenciales permanecen en la VM; el código revisado
+  del operador se instala fuera de las releases y no se autoactualiza desde ellas.
+- Validación local: siete pruebas de integridad/extracción, rechazo de rutas
+  protegidas y enlaces; empaquetado y extracción real de 1907 archivos del commit
+  `dc0120d`; sintaxis Bash/PHP y YAML válidos. No prueba un deploy real en Ubuntu.
+- Instrucciones de instalación, ejecución manual, migraciones expresas y reversión
+  incorporadas a `docs/despliegue-ubuntu.md`. Estado: preparado, sin instalar ni
+  habilitar y sin modificar producción durante este bloque.

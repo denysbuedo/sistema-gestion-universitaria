@@ -26,6 +26,8 @@ nbproject
 /Interoperabilidad/*acceso*
 /sgu-*.tar
 /sgu-*.tar.gz
+__pycache__/
+*.pyc
 
 # Database backups and local exports
 /backups/

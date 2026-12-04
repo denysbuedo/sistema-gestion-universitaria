@@ -1,5 +1,107 @@
 # Despliegue de Akademos en Ubuntu
 
+## Vías de despliegue preparadas — diciembre de 2026
+
+Se incorpora un procedimiento compartido para ejecución manual y GitHub Actions.
+**Preparado en código; todavía no instalado ni probado en la VM.** El bastión no
+está disponible. GitHub no puede reparar una VM caída: el runner interno solo
+ayuda si la VM y su salida HTTPS a GitHub siguen operativas.
+
+### Flujo de versiones
+
+- `dev`: desarrollo y validación. Un push no despliega producción.
+- `main`: versiones promovidas y aprobadas. Actualmente está atrasada; antes
+  de activar la automatización hay que conciliarla y promover una release válida.
+- `SGU_DEPLOY_ENABLED`: variable de repositorio; por defecto ausente/desactivada.
+  Solo al ponerla en `true` se habilitan los jobs de producción.
+- Workflow `.github/workflows/deploy-production.yml`: push a `main` o ejecución
+  manual desde `main`, con SHA completo aprobado y migraciones expresas opcionales.
+  Solo acepta commits alcanzables desde `origin/main`; no usa eventos de PR.
+- Configurar el environment `production` para permitir únicamente `main` y
+  establecer los controles de aprobación que TI y coordinación acuerden. Configurar
+  las validaciones existentes como checks obligatorios antes de fusionar a `main`.
+
+### Instalación inicial por TI, cuando haya acceso
+
+1. Revisar estos scripts y ejecutar en la VM desde la copia aprobada:
+
+   ```bash
+   sudo bash deploy/install-deployer.sh
+   ```
+
+2. Confirmar usuarios `akademos`, `www-data` y `postgres`, PostgreSQL local con
+   base `gestion_universitaria`, Composer, PHP 8.3, Nginx, `flock` y Python 3.
+   El script es específico de esta instalación; rechaza otro destino de base.
+3. Conservar `/etc/akademos/akademos.env` protegido, propiedad root y sin escritura
+   de grupo/otros. Los secretos no se copian al repositorio ni a GitHub.
+4. Registrar un runner **de este repositorio** con Linux x64 y etiqueta
+   `sgu-production`, instalado como servicio con usuario propio sin privilegios.
+   El runner necesita salida HTTPS/443 a los destinos oficiales de GitHub; no
+   requiere abrir SSH entrante ni compartir la clave del bastión.
+5. TI debe revisar y autorizar el uso por ese usuario de **solo**
+   `/usr/local/sbin/sgu-deploy` mediante sudo sin interacción. El instalador no
+   cambia sudoers ni habilita sudo general. Verificar el permiso con TI antes de
+   activar el workflow; no ejecutar el servicio del runner como root ni añadir
+   su usuario al grupo que puede leer los secretos de PHP-FPM.
+6. Probar primero el procedimiento en una copia aislada. Después realizar una
+   primera ventana supervisada y, con su evidencia, habilitar la variable.
+
+### Despliegue manual desde una terminal autorizada
+
+En Windows o Linux con Python 3 y Git, generar el paquete desde el SHA aprobado:
+
+```text
+python deploy/package-release.py --ref <SHA_COMPLETO> --output dist/sgu-release.tar.gz
+```
+
+El comando informa commit y SHA-256 y crea el fichero de hash. Incluye únicamente
+archivos versionados de esa revisión; no incorpora modificaciones locales,
+dependencias, subidas de usuarios, cachés ni archivos de acceso. Se detiene si
+detecta rutas protegidas versionadas. Transferir el paquete por el canal disponible
+y comparar su hash en destino. En la VM, con el procedimiento ya instalado:
+
+```bash
+sudo /usr/local/sbin/sgu-deploy /ruta/sgu-release.tar.gz <SHA256_PAQUETE> <SHA_COMPLETO>
+```
+
+El mismo artefacto se puede generar y transferir desde otro equipo autorizado.
+Ejecutarlo requiere una terminal o canal de gestión operativo en la VM; el script
+manual no elimina esa dependencia.
+
+### Migraciones, respaldo y reversión
+
+- No se ejecuta `doctrine:migrations:migrate` de forma indiscriminada. Por defecto
+  se aplican **cero migraciones**. El operador debe aprobar sus versiones para
+  cada release, teniendo en cuenta las columnas que su código necesita.
+- Para una lista aprobada, suministrar el cuarto argumento, por ejemplo
+  `Version20261203090000`. Varias versiones se separan con coma, en orden.
+- El DBA debe provisionar `/etc/akademos/migrations.env` con propietario root,
+  modo 0600 y `MIGRATIONS_DATABASE_URL` del destino autorizado con permisos de
+  migración. Nunca incluir su valor en tickets, logs, repositorio o workflow.
+  Una lista vacía no necesita esa configuración.
+- El procedimiento verifica artefacto, manifiesto y SHA; bloquea despliegues
+  simultáneos; crea un dump completo y comprueba su lectura; instala dependencias
+  sin scripts/plugins como usuario sin privilegios; valida plantillas, plataforma
+  PHP y lecturas autenticadas en memoria antes del cambio de release.
+- Las subidas permanecen en `shared/uploads`. Las claves JWT se reutilizan desde
+  la release anterior; **no borrar releases antiguas que todavía sostengan esas
+  claves**. Antes de automatizar retención, TI debe moverlas a almacenamiento
+  compartido y ajustar las rutas protegidas.
+- La activación cambia `current` atómicamente y recarga PHP-FPM. Se comprueban
+  `/healthz` y `/login` por HTTPS a través del HAProxy, con certificado validado.
+- Si falla tras activar, vuelve al código anterior y recarga PHP-FPM. **No revierte
+  automáticamente la base ni elimina datos nuevos.** Solo aprobar migraciones
+  compatibles con la versión anterior; cambios destructivos requieren otra ventana.
+- Si falla una fase anterior, la versión activa no se cambia. Una migración ya
+  ejecutada puede permanecer aplicada aunque falle una fase posterior: revisar el
+  resultado antes de reintentar, sin repetir automáticamente migraciones aplicadas.
+- El resultado y el respaldo quedan en `/var/backups/akademos/<release>`.
+  Los checks de lectura no acreditan TOTP real, envío de correos ni todo el flujo
+  funcional: repetir la aceptación correspondiente al alcance de cada cambio.
+
+Referencia de conectividad del runner:
+https://docs.github.com/en/actions/reference/runners/self-hosted-runners
+
 ## Alcance y plataforma objetivo
 
 Esta guía define la línea base para un entorno no productivo y, después de su

@@ -1,0 +1,103 @@
+name: Deploy SGU production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'SHA completo aprobado en main (vacío = HEAD de main)'
+        required: false
+        type: string
+      migrations:
+        description: 'Solo versiones aprobadas, separadas por coma; vacío = ninguna'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sgu-production
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main' && vars.SGU_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      commit: ${{ steps.package.outputs.commit }}
+      sha256: ${{ steps.package.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select an approved revision
+        env:
+          REQUESTED_COMMIT: ${{ inputs.commit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          target=${REQUESTED_COMMIT:-$GITHUB_SHA}
+          [[ $target =~ ^[a-f0-9]{40}$ ]]
+          git merge-base --is-ancestor "$target" origin/main
+          git checkout --detach "$target"
+      - uses: shivammathur/setup-php@d52fc211a0436f8839a587b3b5b8efddab4744ea # v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, curl, gd, intl, mbstring, pgsql, sodium, xml, zip
+          coverage: none
+          tools: composer:v2
+      - name: Validate source and run isolated tests
+        env:
+          SYMFONY_DEPRECATIONS_HELPER: disabled
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          composer validate --no-check-publish
+          composer install --no-interaction --prefer-dist --no-progress --no-scripts
+          find src config migrations -name '*.php' -print0 | xargs -0 -n 1 php -l > /dev/null
+          bash -n deploy/deploy-release.sh
+          python3 -m unittest discover -s deploy/tests -v
+          php vendor/bin/phpunit tests/Unit --no-coverage
+          php vendor/bin/phpunit tests/Security --no-coverage
+      - name: Build a package from versioned files only
+        id: package
+        run: |
+          set -euo pipefail
+          python3 deploy/package-release.py --ref HEAD --output dist/sgu-release.tar.gz > dist-metadata.json
+          cp dist-metadata.json dist/metadata.json
+          python3 - <<'PY'
+          import json, os
+          meta = json.load(open('dist-metadata.json'))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('commit=' + meta['commit'] + '\nsha256=' + meta['sha256'] + '\n')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sgu-production-release
+          path: dist/
+          retention-days: 14
+          if-no-files-found: error
+
+  deploy:
+    needs: package
+    runs-on: [self-hosted, linux, x64, sgu-production]
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: sgu-production-release
+          path: ${{ runner.temp }}/sgu-production-release
+      - name: Deploy using the installed operator script
+        env:
+          SGU_COMMIT: ${{ needs.package.outputs.commit }}
+          SGU_SHA256: ${{ needs.package.outputs.sha256 }}
+          SGU_MIGRATIONS: ${{ inputs.migrations }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo -n /usr/local/sbin/sgu-deploy "$RUNNER_TEMP/sgu-production-release/sgu-release.tar.gz" "$SGU_SHA256" "$SGU_COMMIT" "$SGU_MIGRATIONS"
