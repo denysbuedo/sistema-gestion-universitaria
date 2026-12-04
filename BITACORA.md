@@ -635,3 +635,37 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
   no son compatibles con el selector antiguo. No restaurar la base indiscriminadamente.
 - Pendiente: revisión visual y registro funcional del usuario. Sin cambios en
   roles, vínculos OIDC, configuración de identidad ni funciones pendientes de RRHH.
+
+### 2026-12-04 — Varias instituciones participantes por convenio
+
+- Revisión `7ba9a812056c78ac920f527d2bcb47f5faee6585`, release activa
+  `/var/www/akademos/releases/20261204-participants-7ba9a81`.
+- Altas y modificaciones admiten varias instituciones cubanas y extranjeras,
+  incluidas extranjeras de diferentes países. Los selectores conservan las
+  selecciones al editar y no las borran al cambiar el país de referencia.
+  Se exige al menos una institución de cada lado al guardar.
+- Listados, detalles y acciones muestran todas las participantes. Los filtros
+  consideran cualquier institución y los países de las participantes; cada
+  convenio se cuenta una vez por institución o país en las estadísticas.
+  Una entidad participante también encuentra el instrumento en su listado.
+- La migración aditiva `Version20261204200000` crea dos relaciones múltiples y
+  copia las asociaciones anteriores, sin eliminar columnas ni instituciones.
+  Las referencias singulares se mantienen para compatibilidad. La edición usa
+  getEntityManager(), corrigiendo el acceso a la propiedad eliminada $_em.
+- Prueba funcional de alta con dos cubanas y tres extranjeras de dos países,
+  reapertura, rechazo de selecciones vacías sin perder datos, filtros por la
+  segunda participante/país y retirada de participantes. Las estadísticas no
+  duplican el convenio cuando dos extranjeras pertenecen al mismo país.
+- Producción: respaldo completo verificado con pg_restore, configuración y
+  release anterior en `/var/backups/akademos/20261204-participants-7ba9a81`.
+  Se cotejaron los 13 archivos del paquete y las huellas de las asociaciones
+  históricas antes y después: sin cambios. Nueve lecturas autenticadas HTTP 200,
+  selectores múltiples y selecciones anteriores comprobados; ocho plantillas
+  válidas y JavaScript renderizado verificado con node --check.
+- Activación atómica con recarga de PHP-FPM: salud y login HTTPS 200; OIDC 302.
+  No se crearon convenios ni se modificaron participantes reales durante la
+  verificación productiva. Las pruebas de escritura utilizan la base de pruebas.
+- Reversión: restaurar current a `20261204-travel-06b6c9d` y recargar PHP-FPM,
+  conservando las tablas nuevas. El código anterior solo presenta una institución
+  por lado; no usarlo para editar participantes múltiples durante una reversión.
+- Pendiente: validación visual y funcional del usuario en producción.
