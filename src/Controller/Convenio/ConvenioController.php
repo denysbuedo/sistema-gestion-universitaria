@@ -228,8 +228,10 @@ class ConvenioController extends AbstractController
     {
         try {
             $new = new ConvenioAccion();
+            $new->setConvenio($convenio);
             $form = $this->createForm(ConvenioAccionesType::class, $new, [
                 'action' => $this->generateUrl('app_convenio_acciones', ['id' => $convenio->getId()]),
+                'convenio' => $convenio,
             ]);
             $form->handleRequest($request);
 
@@ -258,6 +260,27 @@ class ConvenioController extends AbstractController
      * @param ConvenioAccionRepository $convenioAccionRepository
      * @return Response
      */
+    #[Route('/{id}/modificar_accion', name: 'app_convenio_modificar_accion', methods: ['GET', 'POST'])]
+    public function modificarAccion(Request $request, ConvenioAccion $convenioAccion, ConvenioAccionRepository $repository): Response
+    {
+        $convenio = $convenioAccion->getConvenio();
+        if (!$convenio) { throw $this->createNotFoundException(); }
+        $form = $this->createForm(ConvenioAccionesType::class, $convenioAccion, [
+            'action' => $this->generateUrl('app_convenio_modificar_accion', ['id' => $convenioAccion->getId()]),
+            'convenio' => $convenio,
+        ]);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $repository->edit($convenioAccion);
+            $this->addFlash('success', 'La acción ha sido actualizada satisfactoriamente.');
+            return $this->redirectToRoute('app_convenio_acciones', ['id' => $convenio->getId()], Response::HTTP_SEE_OTHER);
+        }
+        return $this->render('modules/convenio/convenio/acciones.html.twig', [
+            'form' => $form->createView(), 'convenio' => $convenio, 'accionEnEdicion' => $convenioAccion,
+            'acciones' => $repository->findBy(['convenio' => $convenio->getId()]),
+        ]);
+    }
+
     #[Route('/{id}/eliminar_accion', name: 'app_convenio_eliminar_accion', methods: ['GET'])]
     public function eliminarAccion(Request $request, ConvenioAccion $convenioAccion, ConvenioAccionRepository $convenioAccionRepository)
     {

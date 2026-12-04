@@ -3,6 +3,7 @@
 {% block title %}Definir acciones{% endblock %}
 
 {% block body %}
+{% include 'modules/convenio/convenio/_participants_styles.html.twig' %}
 <style>
     .card-luxury {
         border-radius: 12px;
@@ -84,6 +85,7 @@
     .convenio-action-form .form-label {display:block;line-height:20px;margin-bottom:8px;}
     .convenio-action-form .form-control,.convenio-action-form #btn_submit {height:40px;}
     .convenio-action-submit {padding-top:28px;}
+    .convenio-action-form .select2-selection--multiple {min-height:40px;}
     @media(max-width:767px){.convenio-action-form{grid-template-columns:1fr;}.convenio-action-submit{padding-top:0;}}
 </style>
 
@@ -104,7 +106,7 @@
 
             <div class="mt-4 pt-2 border-top">
                 <h5 class="font-weight-bold mb-3" style="color: #134679; font-size: 0.9rem;">
-                    <i class="fas fa-plus-circle mr-2"></i>Nueva Acción
+                    <i class="fas fa-tasks mr-2"></i>{{ accionEnEdicion|default(null) ? 'Modificar acción' : 'Nueva acción' }}
                 </h5>
                 {{ form_start(form) }}
                 <div class="convenio-action-form">
@@ -116,9 +118,10 @@
                         </div>
                     </div>
                     <div>
-                        {{ form_label(form.responsable, null, {'label_attr': {'class': 'form-label'}}) }}
-                        {{ form_widget(form.responsable, {'attr': {'class': 'form-control no-select2'}}) }}
-                        {{ form_errors(form.responsable) }}
+                        {{ form_label(form.responsablesSeleccionados, null, {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(form.responsablesSeleccionados, {'attr': {'class': 'form-control select2'}}) }}
+                        {{ form_errors(form.responsablesSeleccionados) }}
+                        <small class="text-muted">Seleccione solo las instituciones que realizarán esta acción.</small>
                     </div>
                     <div class="convenio-action-submit">
                         <button type="submit" id="btn_submit" class="btn-lux-sm btn-lux-primary w-100">
@@ -127,6 +130,7 @@
                     </div>
                 </div>
                 {{ form_end(form) }}
+                {% if accionEnEdicion|default(null) %}<a class="btn btn-sm btn-outline-secondary mt-2" href="{{ path('app_convenio_acciones', {'id': convenio.id}) }}">Cancelar edición</a>{% endif %}
             </div>
 
             <div class="mt-5">
@@ -138,7 +142,7 @@
                     <tr>
                         <th>No.</th>
                         <th>Descripción de la Acción</th>
-                        <th>Institución responsable</th>
+                        <th>Instituciones responsables</th>
                         <th class="text-center">Opciones</th>
                     </tr>
                     </thead>
@@ -147,8 +151,9 @@
                         <tr>
                             <td width="1%">{{ loop.index }}</td>
                             <td>{{ item.nombre }}</td>
-                            <td>{{ item.responsable == 'cubana' ? convenio.institucionesCubanasNombres|default('Instituciones cubanas', true) : (item.responsable == 'extranjera' ? convenio.institucionesExtranjerasNombres|default('Instituciones extranjeras', true) : (item.responsable == 'ambas' ? 'Todas las instituciones participantes' : 'Sin asignar')) }}</td>
+                            <td>{{ item.responsablesNombres }}</td>
                             <td width="10%" class="text-center">
+                                <a title="Modificar acción" class="btn btn-outline-primary" href="{{ path('app_convenio_modificar_accion', {'id': item.id}) }}"><i class="fas fa-edit"></i></a>
                                 <button title="Eliminar" class="btn btn-outline-danger elementRemove"
                                         style="min-width: auto; padding: 4px 8px;"
                                         data-url="{{ path('app_convenio_eliminar_accion', {'id': item.id}) }}">

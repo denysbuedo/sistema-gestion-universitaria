@@ -101,7 +101,7 @@
         <tr>
             <th width="1%">No.</th>
             <th>Descripción de la Acción</th>
-            <th>Institución responsable</th>
+            <th>Instituciones responsables</th>
         </tr>
         </thead>
         <tbody>
@@ -109,7 +109,7 @@
             <tr>
                 <td class="text-muted">{{ loop.index }}</td>
                 <td class="font-weight-500">{{ accion.nombre }}</td>
-                <td>{{ accion.responsable == 'cubana' ? item.institucionesCubanasNombres|default('Instituciones cubanas', true) : (accion.responsable == 'extranjera' ? item.institucionesExtranjerasNombres|default('Instituciones extranjeras', true) : (accion.responsable == 'ambas' ? 'Todas las instituciones participantes' : 'Sin asignar')) }}</td>
+                <td>{{ accion.responsablesNombres }}</td>
             </tr>
         {% else %}
             <tr>

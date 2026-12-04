@@ -32,9 +32,9 @@ class ConvenioAccionRepository extends ServiceEntityRepository
 
     public function edit(ConvenioAccion $entity, bool $flush = true): ConvenioAccion
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

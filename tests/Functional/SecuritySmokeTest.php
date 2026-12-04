@@ -377,6 +377,40 @@ class SecuritySmokeTest extends WebTestCase
             self::assertCount(2, $saved->getInstitucionesCubanas());
             self::assertCount(3, $saved->getInstitucionesExtranjeras());
             self::assertCount(2, $saved->getPaisesParticipantes());
+            $actionUrl = '/convenio/convenio/' . $agreementId . '/acciones';
+            $crawler = $client->request('GET', $actionUrl);
+            self::assertSelectorExists('select[multiple][name="convenio_acciones[responsablesSeleccionados][]"]');
+            self::assertSelectorCount(0, '#convenio_acciones_responsablesSeleccionados option[selected]');
+            $csrf = $crawler->selectButton('btn_submit')->form()['convenio_acciones[_token]']->getValue();
+            $client->request('POST', $actionUrl, ['convenio_acciones' => [
+                '_token' => $csrf, 'nombre' => 'Accion fuera del convenio',
+                'responsablesSeleccionados' => ['cubana:' . $reference->getId()],
+            ]]);
+            self::assertResponseIsSuccessful();
+            self::assertSame(0, $client->getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Convenio\ConvenioAccion::class)->count(['convenio' => $agreementId]));
+            $crawler = $client->request('GET', $actionUrl);
+            $client->submit($crawler->selectButton('btn_submit')->form([
+                'convenio_acciones[nombre]' => 'Accion con responsables concretos',
+                'convenio_acciones[responsablesSeleccionados]' => ['cubana:' . $localIds[1], 'extranjera:' . $foreignIds[2]],
+            ]));
+            self::assertResponseRedirects($actionUrl, 303);
+            $client->followRedirect();
+            self::assertSelectorTextContains('table tbody', $prefix . ' cubana 1');
+            self::assertSelectorTextContains('table tbody', $prefix . ' extranjera 2');
+            self::assertStringNotContainsString($prefix . ' extranjera 0', $client->getCrawler()->filter('table tbody')->text());
+            $actionRecord = $client->getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Convenio\ConvenioAccion::class)->findOneBy(['convenio' => $agreementId]);
+            self::assertCount(2, $actionRecord->getResponsablesSeleccionados());
+            $editActionUrl = '/convenio/convenio/' . $actionRecord->getId() . '/modificar_accion';
+            $crawler = $client->request('GET', $editActionUrl);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorCount(2, '#convenio_acciones_responsablesSeleccionados option[selected]');
+            $client->submit($crawler->selectButton('btn_submit')->form([
+                'convenio_acciones[responsablesSeleccionados]' => ['extranjera:' . $foreignIds[0]],
+            ]));
+            self::assertResponseRedirects($actionUrl, 303);
+            $client->followRedirect();
+            self::assertSelectorTextContains('table tbody', $prefix . ' extranjera 0');
+            self::assertStringNotContainsString($prefix . ' cubana 1', $client->getCrawler()->filter('table tbody')->text());
             $repo = $client->getContainer()->get(\App\Repository\Convenio\ConvenioRepository::class);
             self::assertContains($agreementId, array_map(static fn ($c) => $c->getId(), $repo->getByIdEntidad($localIds[1])));
             self::assertNotEmpty($repo->getConveniosPorInstitucionCubana());
@@ -466,11 +500,10 @@ class SecuritySmokeTest extends WebTestCase
         }
 
         $action = $factory->create(\App\Form\Convenio\ConvenioAccionesType::class);
-        $action->get('responsable')->submit('arbitraria');
-        self::assertFalse($action->get('responsable')->isSynchronized());
+        $action->get('responsablesSeleccionados')->submit(['arbitraria']);
+        self::assertFalse($action->get('responsablesSeleccionados')->isValid());
         $action = $factory->create(\App\Form\Convenio\ConvenioAccionesType::class);
-        $action->get('responsable')->submit('cubana');
-        self::assertSame('cubana', $action->get('responsable')->getData());
+        self::assertCount(1, $validator->validate([], $action->get('responsablesSeleccionados')->getConfig()->getOption('constraints')));
     }
 
     public function testAgreementActionIsSavedToItsOwnInstrumentWithoutEditingIt(): void
@@ -481,6 +514,10 @@ class SecuritySmokeTest extends WebTestCase
         $agreement = new \App\Entity\Convenio\Convenio();
         $agreement->setNombre('Instrumento prueba de acciones ' . bin2hex(random_bytes(5)));
         $agreement->setActivo(false);
+        $participant = $em->getRepository(\App\Entity\Estructura\Estructura::class)->findOneBy([]);
+        $agreement->setInstitucionesCubanas([$participant]);
+        $participantId = $participant->getId();
+        $participantName = $participant->getNombre();
         $em->persist($agreement);
         $em->flush();
         $id = $agreement->getId();
@@ -493,19 +530,19 @@ class SecuritySmokeTest extends WebTestCase
             self::assertSelectorExists('form[name="convenio_acciones"][action="' . $url . '"]');
             $form = $crawler->selectButton('btn_submit')->form([
                 'convenio_acciones[nombre]' => 'Coordinar intercambio academico',
-                'convenio_acciones[responsable]' => 'ambas',
+                'convenio_acciones[responsablesSeleccionados]' => ['cubana:' . $participantId],
             ]);
             $client->submit($form);
             self::assertResponseRedirects($url, 303);
             $client->followRedirect();
             self::assertResponseIsSuccessful();
             self::assertSelectorTextContains('table tbody', 'Coordinar intercambio academico');
-            self::assertSelectorTextContains('table tbody', 'Todas las instituciones participantes');
+            self::assertSelectorTextContains('table tbody', $participantName);
             $em = $client->getContainer()->get(EntityManagerInterface::class);
             $saved = $em->getRepository(\App\Entity\Convenio\Convenio::class)->find($id);
             self::assertSame($name, $saved->getNombre());
             self::assertFalse($saved->getActivo());
-            self::assertSame(1, $em->getRepository(\App\Entity\Convenio\ConvenioAccion::class)->count(['convenio' => $id, 'responsable' => 'ambas']));
+            self::assertSame(1, $em->getRepository(\App\Entity\Convenio\ConvenioAccion::class)->count(['convenio' => $id, 'responsable' => 'cubana']));
         } finally {
             $db = $client->getContainer()->get(EntityManagerInterface::class)->getConnection();
             $db->executeStatement('DELETE FROM convenio.tbr_convenio_accion WHERE convenio_id = ?', [$id]);
