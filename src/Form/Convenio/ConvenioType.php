@@ -24,11 +24,15 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\File;
 use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Validator\Constraints\Count;
 
 class ConvenioType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $convenio = $builder->getData();
+        $cubanas = $convenio instanceof Convenio ? $convenio->getInstitucionesCubanas()->map(static fn ($i) => $i->getId())->toArray() : [];
+        $extranjeras = $convenio instanceof Convenio ? $convenio->getInstitucionesExtranjeras()->map(static fn ($i) => $i->getId())->toArray() : [];
         $builder
             ->add('nombre', TextType::class, [
                 'constraints' => [
@@ -73,33 +77,40 @@ class ConvenioType extends AbstractType
                 'help' => 'Solo PDF. Tamaño máximo: 10 MB.',
                 'constraints' => [new File(maxSize: 10_485_760, mimeTypes: ['application/pdf', 'application/x-pdf'], mimeTypesMessage: 'Solo se aceptan documentos PDF.', maxSizeMessage: 'El documento no puede superar los 10 MB.')],
             ])
-            ->add('institucionExtranjera', EntityType::class, [
+            ->add('institucionesExtranjeras', EntityType::class, [
                 'class' => InstitucionExtranjera::class,
-                'label' => 'Institución extranjera',
-                'choice_label' => 'nombre',
-                'query_builder' => function (EntityRepository $er) {
-                    return $er->createQueryBuilder('u')->where('u.activo = true')->orderBy('u.nombre', \SortDirection::Ascending);
+                'label' => 'Instituciones extranjeras',
+                'choice_label' => static fn (InstitucionExtranjera $i) => $i->getNombre() . ($i->getPais() ? ' — ' . $i->getPais()->getNombre() : ''),
+                'multiple' => true,
+                'by_reference' => false,
+                'constraints' => [new Count(min: 1, minMessage: 'Seleccione al menos una institución extranjera.')],
+                'attr' => ['data-placeholder' => 'Seleccione una o varias instituciones'],
+                'query_builder' => function (EntityRepository $er) use ($extranjeras) {
+                    $qb = $er->createQueryBuilder('u')->leftJoin('u.pais', 'p')->addSelect('p')->where('u.activo = true');
+                    if ($extranjeras) { $qb->orWhere('u.id IN (:selected)')->setParameter('selected', $extranjeras); }
+                    return $qb->orderBy('u.nombre', \SortDirection::Ascending);
                 },
-                'placeholder' => 'Seleccione',
-                'empty_data' => null
             ])
-            ->add('institucionCubana', EntityType::class, [
+            ->add('institucionesCubanas', EntityType::class, [
                 'class' => Estructura::class,
-                'label' => 'Institución cubana',
+                'label' => 'Instituciones cubanas',
                 'choice_label' => 'nombre',
-                'query_builder' => function (EntityRepository $er) {
-                    return $er->createQueryBuilder('i')
+                'multiple' => true,
+                'by_reference' => false,
+                'constraints' => [new Count(min: 1, minMessage: 'Seleccione al menos una institución cubana.')],
+                'attr' => ['data-placeholder' => 'Seleccione una o varias instituciones'],
+                'query_builder' => function (EntityRepository $er) use ($cubanas) {
+                    $qb = $er->createQueryBuilder('i')
                         ->where('i.activo = true')
                         ->andWhere('(i.esEntidad = true OR i.siglas = :ministerio)')
-                        ->setParameter('ministerio', 'MES')
-                        ->orderBy('i.nombre', \SortDirection::Ascending);
+                        ->setParameter('ministerio', 'MES');
+                    if ($cubanas) { $qb->orWhere('i.id IN (:selected)')->setParameter('selected', $cubanas); }
+                    return $qb->orderBy('i.nombre', \SortDirection::Ascending);
                 },
-                'placeholder' => 'Seleccione',
-                'empty_data' => null
             ])
             ->add('pais', EntityType::class, [
                 'class' => Pais::class,
-                'label' => 'País',
+                'label' => 'País de referencia',
                 'choice_label' => 'nombre',
                 'query_builder' => function (EntityRepository $er) {
                     return $er->createQueryBuilder('u')->where('u.activo = true')->orderBy('u.nombre', \SortDirection::Ascending);

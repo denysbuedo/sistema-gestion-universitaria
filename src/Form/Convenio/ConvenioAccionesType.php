@@ -35,7 +35,7 @@ class ConvenioAccionesType extends AbstractType
             ->add('responsable', ChoiceType::class, [
                 'label' => 'Institución responsable',
                 'placeholder' => 'Seleccione el responsable',
-                'choices' => ['Institución cubana' => 'cubana', 'Institución extranjera' => 'extranjera', 'Ambas instituciones' => 'ambas'],
+                'choices' => ['Instituciones cubanas' => 'cubana', 'Instituciones extranjeras' => 'extranjera', 'Todas las instituciones participantes' => 'ambas'],
                 'constraints' => [new NotBlank(message: 'Seleccione la institución responsable.')],
             ]);
 

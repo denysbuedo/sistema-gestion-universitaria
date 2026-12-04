@@ -301,7 +301,140 @@ class SecuritySmokeTest extends WebTestCase
         self::assertSelectorTextContains('.section-divider:nth-of-type(1)', 'Información General');
         $html = $client->getResponse()->getContent();
         self::assertLessThan(strpos($html, 'Instituciones participantes'), strpos($html, 'id="convenio_descripcion"'));
-        self::assertLessThan(strpos($html, 'id="convenio_institucionExtranjera"'), strpos($html, 'id="convenio_pais"'));
+        self::assertLessThan(strpos($html, 'id="convenio_institucionesExtranjeras"'), strpos($html, 'id="convenio_pais"'));
+        self::assertSelectorExists('select[multiple][name="convenio[institucionesCubanas][]"]');
+        self::assertSelectorExists('select[multiple][name="convenio[institucionesExtranjeras][]"]');
+    }
+
+    public function testAgreementKeepsMultipleParticipantsAcrossSaveEditAndFilters(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->fixtureAdminUser($client), 'main');
+        $em = $client->getContainer()->get(EntityManagerInterface::class);
+        $db = $em->getConnection();
+        $reference = $em->getRepository(\App\Entity\Estructura\Estructura::class)->findOneBy([]);
+        $prefix = 'QA multilateral ' . bin2hex(random_bytes(4));
+        $countries = [];
+        for ($i = 0; $i < 2; ++$i) {
+            $country = new \App\Entity\Estructura\Pais();
+            $country->setNombre($prefix . ' pais ' . $i);
+            $country->setIso2('Q' . $i);
+            $country->setIso3('QA' . $i);
+            $country->setCodigoTelefonico('000');
+            $em->persist($country);
+            $countries[] = $country;
+        }
+        $classifiers = [];
+        foreach ([\App\Entity\Convenio\Modalidad::class, \App\Entity\Convenio\Region::class, \App\Entity\Convenio\Tipo::class] as $class) {
+            $classifier = new $class();
+            $classifier->setNombre($prefix);
+            $em->persist($classifier);
+            $classifiers[] = $classifier;
+        }
+        $locals = $foreign = [];
+        for ($i = 0; $i < 2; ++$i) {
+            $entity = new \App\Entity\Estructura\Estructura();
+            $entity->setNombre($prefix . ' cubana ' . $i);
+            $entity->setEsEntidad(true);
+            $entity->setMunicipio($reference->getMunicipio());
+            $entity->setProvincia($reference->getProvincia());
+            $entity->setDireccion('Direccion QA');
+            $em->persist($entity);
+            $locals[] = $entity;
+        }
+        for ($i = 0; $i < 3; ++$i) {
+            $entity = new \App\Entity\Tramite\InstitucionExtranjera();
+            $entity->setNombre($prefix . ' extranjera ' . $i);
+            $entity->setPais($countries[$i === 2 ? 1 : 0]);
+            $em->persist($entity);
+            $foreign[] = $entity;
+        }
+        $em->flush();
+        $localIds = array_map(static fn ($i) => $i->getId(), $locals);
+        $foreignIds = array_map(static fn ($i) => $i->getId(), $foreign);
+        $countryIds = array_map(static fn ($p) => $p->getId(), $countries);
+        $agreementId = null;
+        try {
+            $crawler = $client->request('GET', '/convenio/convenio/registrar');
+            $form = $crawler->selectButton('Aceptar')->form([
+                'convenio[nombre]' => $prefix,
+                'convenio[institucionesCubanas]' => array_map('strval', $localIds),
+                'convenio[institucionesExtranjeras]' => array_map('strval', $foreignIds),
+                'convenio[pais]' => (string) $countryIds[0],
+                'convenio[fechaSuscribe]' => '01/12/2026',
+                'convenio[fechaCaducidad]' => '01/12/2027',
+            ]);
+            foreach (['modalidad','tipo','region'] as $field) {
+                $value = $crawler->filter('#convenio_' . $field . ' option')->reduce(static fn ($n) => $n->attr('value') !== '')->first()->attr('value');
+                $form['convenio[' . $field . ']'] = $value;
+            }
+            $client->submit($form);
+            self::assertResponseRedirects('/convenio/convenio/', 303, implode(' ', $client->getRequest()->getSession()->getFlashBag()->peek('error')));
+            $em = $client->getContainer()->get(EntityManagerInterface::class);
+            $saved = $em->getRepository(\App\Entity\Convenio\Convenio::class)->findOneBy(['nombre' => $prefix]);
+            self::assertNotNull($saved);
+            $agreementId = $saved->getId();
+            self::assertCount(2, $saved->getInstitucionesCubanas());
+            self::assertCount(3, $saved->getInstitucionesExtranjeras());
+            self::assertCount(2, $saved->getPaisesParticipantes());
+            $repo = $client->getContainer()->get(\App\Repository\Convenio\ConvenioRepository::class);
+            self::assertContains($agreementId, array_map(static fn ($c) => $c->getId(), $repo->getByIdEntidad($localIds[1])));
+            self::assertNotEmpty($repo->getConveniosPorInstitucionCubana());
+            self::assertNotEmpty($repo->getConveniosPorInstitucionExtranjera());
+            $countryStatistics = array_column($repo->getConveniosPorPais(), 'y', 'name');
+            self::assertSame(1, $countryStatistics[$countries[0]->getNombre()]);
+            self::assertSame(1, $countryStatistics[$countries[1]->getNombre()]);
+            $client->request('GET', '/convenio/convenio/?institucion=' . $localIds[1] . '&pais=' . $countryIds[1]);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('.convenio-table tbody', $prefix);
+            foreach (['detail','acciones'] as $action) {
+                $client->request('GET', '/convenio/convenio/' . $agreementId . '/' . $action);
+                self::assertResponseIsSuccessful();
+                self::assertSelectorTextContains('body', $prefix . ' extranjera 2');
+            }
+            $crawler = $client->request('GET', '/convenio/convenio/' . $agreementId . '/modificar');
+            self::assertResponseIsSuccessful();
+            self::assertSelectorCount(2, '#convenio_institucionesCubanas option[selected]');
+            self::assertSelectorCount(3, '#convenio_institucionesExtranjeras option[selected]');
+            $empty = $crawler->selectButton('Aceptar')->form([
+                'convenio[institucionesCubanas]' => [],
+                'convenio[institucionesExtranjeras]' => [],
+                'convenio[fechaSuscribe]' => '01/12/2026',
+                'convenio[fechaCaducidad]' => '01/12/2027',
+            ]);
+            $client->submit($empty);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorTextContains('body', 'Seleccione al menos una institución cubana.');
+            self::assertSelectorTextContains('body', 'Seleccione al menos una institución extranjera.');
+            $crawler = $client->request('GET', '/convenio/convenio/' . $agreementId . '/modificar');
+            self::assertSelectorCount(2, '#convenio_institucionesCubanas option[selected]');
+            self::assertSelectorCount(3, '#convenio_institucionesExtranjeras option[selected]');
+            $form = $crawler->selectButton('Aceptar')->form([
+                'convenio[institucionesCubanas]' => [(string) $localIds[1]],
+                'convenio[institucionesExtranjeras]' => [(string) $foreignIds[2]],
+                'convenio[fechaSuscribe]' => '01/12/2026',
+                'convenio[fechaCaducidad]' => '01/12/2027',
+            ]);
+            $client->submit($form);
+            self::assertResponseRedirects('/convenio/convenio/', 303, implode(' ', $client->getRequest()->getSession()->getFlashBag()->peek('error')));
+            $em = $client->getContainer()->get(EntityManagerInterface::class);
+            $saved = $em->getRepository(\App\Entity\Convenio\Convenio::class)->find($agreementId);
+            self::assertSame([$localIds[1]], $saved->getInstitucionesCubanas()->map(static fn ($i) => $i->getId())->toArray());
+            self::assertSame([$foreignIds[2]], $saved->getInstitucionesExtranjeras()->map(static fn ($i) => $i->getId())->toArray());
+            self::assertSame($localIds[1], $saved->getInstitucionCubana()->getId());
+            self::assertSame($foreignIds[2], $saved->getInstitucionExtranjera()->getId());
+            self::assertSame([$countryIds[1]], array_map(static fn ($p) => $p->getId(), $saved->getPaisesParticipantes()));
+        } finally {
+            $db = $client->getContainer()->get(EntityManagerInterface::class)->getConnection();
+            $db->executeStatement('DELETE FROM convenio.tbd_convenio WHERE nombre = ?', [$prefix]);
+            foreach ($foreignIds as $id) { $db->executeStatement('DELETE FROM tramite.tbd_institucion_extranjera WHERE id = ?', [$id]); }
+            foreach ($localIds as $id) { $db->executeStatement('DELETE FROM estructura.tbd_estructura WHERE id = ?', [$id]); }
+            foreach ($countryIds as $id) { $db->executeStatement('DELETE FROM estructura.tbn_pais WHERE id = ?', [$id]); }
+            foreach ($classifiers as $classifier) {
+                $metadata = $em->getClassMetadata($classifier::class);
+                $db->executeStatement('DELETE FROM ' . $metadata->getSchemaName() . '.' . $metadata->getTableName() . ' WHERE id = ?', [$classifier->getId()]);
+            }
+        }
     }
 
     public function testAgreementUploadValidationAndActionResponsibility(): void
@@ -367,7 +500,7 @@ class SecuritySmokeTest extends WebTestCase
             $client->followRedirect();
             self::assertResponseIsSuccessful();
             self::assertSelectorTextContains('table tbody', 'Coordinar intercambio academico');
-            self::assertSelectorTextContains('table tbody', 'Ambas instituciones');
+            self::assertSelectorTextContains('table tbody', 'Todas las instituciones participantes');
             $em = $client->getContainer()->get(EntityManagerInterface::class);
             $saved = $em->getRepository(\App\Entity\Convenio\Convenio::class)->find($id);
             self::assertSame($name, $saved->getNombre());

@@ -49,17 +49,17 @@ class ConvenioController extends AbstractController
             $idEntidad = $datosEstructuraUsuarioAutenticado['id_entidad'] ?? null;
             $registros = $idEntidad ? $convenioRepository->getByIdEntidad($idEntidad) : [];
         } else {
-            $registros = $convenioRepository->findBy([], ['id' => 'desc']);
+            $registros = $convenioRepository->findWithParticipants();
         }
 
 
         $paises = [];
         $instituciones = [];
         foreach ($registros as $registro) {
-            if ($pais = $registro->getPais()) {
+            foreach ($registro->getPaisesParticipantes() as $pais) {
                 $paises[$pais->getId()] = $pais->getNombre();
             }
-            if ($institucion = $registro->getInstitucionCubana()) {
+            foreach ($registro->getInstitucionesCubanas() as $institucion) {
                 $instituciones[$institucion->getId()] = trim(($institucion->getSiglas() ? $institucion->getSiglas() . ' — ' : '') . $institucion->getNombre());
             }
         }
@@ -68,8 +68,8 @@ class ConvenioController extends AbstractController
         $paisId = $request->query->getInt('pais');
         $institucionId = $request->query->getInt('institucion');
         $registros = array_values(array_filter($registros, static function (Convenio $registro) use ($paisId, $institucionId): bool {
-            return (!$paisId || $registro->getPais()?->getId() === $paisId)
-                && (!$institucionId || $registro->getInstitucionCubana()?->getId() === $institucionId);
+            return (!$paisId || in_array($paisId, array_map(static fn ($pais) => $pais->getId(), $registro->getPaisesParticipantes()), true))
+                && (!$institucionId || $registro->getInstitucionesCubanas()->exists(static fn ($key, $institucion) => $institucion->getId() === $institucionId));
         }));
 
         return $this->render('modules/convenio/convenio/index.html.twig', [

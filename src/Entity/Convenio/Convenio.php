@@ -10,6 +10,8 @@ use App\Entity\Estructura\Estructura;
 use Doctrine\ORM\Mapping as ORM;
 use App\Doctrine\Attribute\Timestampable;
 use App\Entity\Personal\Persona;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 
 #[ORM\Table(name: 'convenio.tbd_convenio')]
 #[ORM\Entity]
@@ -62,16 +64,87 @@ class Convenio
 
     #[ORM\JoinColumn(nullable: true)]
     #[ORM\ManyToOne(targetEntity: \App\Entity\Estructura\Estructura::class)]
-    private ?Estructura $institucionCubana;
+    private ?Estructura $institucionCubana = null;
 
 
     #[ORM\JoinColumn(nullable: true)]
     #[ORM\ManyToOne(targetEntity: \App\Entity\Tramite\InstitucionExtranjera::class)]
-    private ?InstitucionExtranjera $institucionExtranjera;
+    private ?InstitucionExtranjera $institucionExtranjera = null;
+
+    /** @var Collection<int, Estructura> */
+    #[ORM\ManyToMany(targetEntity: Estructura::class)]
+    #[ORM\JoinTable(name: 'convenio.tbr_convenio_institucion_cubana')]
+    #[ORM\JoinColumn(name: 'convenio_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'institucion_id', referencedColumnName: 'id')]
+    #[ORM\OrderBy(['nombre' => 'ASC'])]
+    private Collection $institucionesCubanas;
+
+    /** @var Collection<int, InstitucionExtranjera> */
+    #[ORM\ManyToMany(targetEntity: InstitucionExtranjera::class)]
+    #[ORM\JoinTable(name: 'convenio.tbr_convenio_institucion_extranjera')]
+    #[ORM\JoinColumn(name: 'convenio_id', referencedColumnName: 'id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'institucion_id', referencedColumnName: 'id')]
+    #[ORM\OrderBy(['nombre' => 'ASC'])]
+    private Collection $institucionesExtranjeras;
+
+    public function __construct()
+    {
+        $this->institucionesCubanas = new ArrayCollection();
+        $this->institucionesExtranjeras = new ArrayCollection();
+    }
+
+    public function getInstitucionesCubanas(): Collection { return $this->institucionesCubanas; }
+    public function getInstitucionesExtranjeras(): Collection { return $this->institucionesExtranjeras; }
+
+    public function setInstitucionesCubanas(iterable $instituciones): void
+    {
+        $selected = is_array($instituciones) ? $instituciones : iterator_to_array($instituciones);
+        $this->institucionesCubanas->clear();
+        foreach ($selected as $institucion) {
+            if (!$this->institucionesCubanas->contains($institucion)) {
+                $this->institucionesCubanas->add($institucion);
+            }
+        }
+        // Conserva una referencia para consumidores antiguos y reversión de código.
+        $this->institucionCubana = $this->institucionesCubanas->first() ?: null;
+    }
+
+    public function setInstitucionesExtranjeras(iterable $instituciones): void
+    {
+        $selected = is_array($instituciones) ? $instituciones : iterator_to_array($instituciones);
+        $this->institucionesExtranjeras->clear();
+        foreach ($selected as $institucion) {
+            if (!$this->institucionesExtranjeras->contains($institucion)) {
+                $this->institucionesExtranjeras->add($institucion);
+            }
+        }
+        $this->institucionExtranjera = $this->institucionesExtranjeras->first() ?: null;
+    }
+
+    public function getInstitucionesCubanasNombres(): string
+    {
+        return implode('; ', $this->institucionesCubanas->map(static fn (Estructura $i) => $i->getNombre())->toArray());
+    }
+
+    public function getInstitucionesExtranjerasNombres(): string
+    {
+        return implode('; ', $this->institucionesExtranjeras->map(static fn (InstitucionExtranjera $i) => $i->getNombre())->toArray());
+    }
+
+    /** @return Pais[] */
+    public function getPaisesParticipantes(): array
+    {
+        $paises = [];
+        foreach ($this->institucionesExtranjeras as $institucion) {
+            if ($pais = $institucion->getPais()) { $paises[$pais->getId()] = $pais; }
+        }
+        if (!$paises && $this->pais) { $paises[$this->pais->getId()] = $this->pais; }
+        return array_values($paises);
+    }
 
     #[ORM\JoinColumn(nullable: true)]
     #[ORM\ManyToOne(targetEntity: \App\Entity\Estructura\Pais::class)]
-    private ?Pais $pais;
+    private ?Pais $pais = null;
 
 
     #[Timestampable(on: 'create')]
@@ -108,6 +181,7 @@ class Convenio
     public function setInstitucionCubana(?Estructura $institucionCubana): void
     {
         $this->institucionCubana = $institucionCubana;
+        $this->setInstitucionesCubanas($institucionCubana ? [$institucionCubana] : []);
     }
 
 
@@ -125,6 +199,7 @@ class Convenio
     public function setInstitucionExtranjera(?InstitucionExtranjera $institucionExtranjera): void
     {
         $this->institucionExtranjera = $institucionExtranjera;
+        $this->setInstitucionesExtranjeras($institucionExtranjera ? [$institucionExtranjera] : []);
     }
 
     /**

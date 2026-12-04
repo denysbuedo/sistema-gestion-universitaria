@@ -3,6 +3,7 @@
 {% block title %}Adicionar Instrumento Jurídico{% endblock %}
 
 {% block body %}
+{% include 'modules/convenio/convenio/_participants_styles.html.twig' %}
 <style>
     .card-luxury {
         border-radius: 12px;
@@ -141,29 +142,29 @@
             <div class="section-divider mt-4"><i class="fas fa-university mr-2"></i>Instituciones participantes</div>
             <div class="row">
                 <div class="col-md-12 form-group">
-                    {{ form_label(form.institucionCubana, null, {'label_attr': {'class': 'form-label'}}) }}
-                    {{ form_widget(form.institucionCubana, {'attr': {'class': 'form-control select2'}}) }}
-                    {{ form_errors(form.institucionCubana) }}
+                    {{ form_label(form.institucionesCubanas, null, {'label_attr': {'class': 'form-label'}}) }}
+                    {{ form_widget(form.institucionesCubanas, {'attr': {'class': 'form-control select2'}}) }}
+                    {{ form_errors(form.institucionesCubanas) }}
                 </div>
             </div>
-            <p class="text-muted small mb-3">Seleccione el país de la institución extranjera para consultar las instituciones disponibles.</p>
+            <p class="text-muted small mb-3">Seleccione todas las instituciones participantes. Puede incluir instituciones extranjeras de distintos países.</p>
             <div class="row">
                 <div class="col-md-4 form-group">
-                    {{ form_label(form.region, 'Región de la contraparte', {'label_attr': {'class': 'form-label'}}) }}
+                    {{ form_label(form.region, 'Región de referencia', {'label_attr': {'class': 'form-label'}}) }}
                     {{ form_widget(form.region, {'attr': {'class': 'form-control select2'}}) }}
                     {{ form_errors(form.region) }}
                 </div>
                 <div class="col-md-8 form-group">
-                    {{ form_label(form.pais, 'País de la institución extranjera', {'label_attr': {'class': 'form-label'}}) }}
+                    {{ form_label(form.pais, 'País de referencia', {'label_attr': {'class': 'form-label'}}) }}
                     {{ form_widget(form.pais, {'attr': {'class': 'form-control select2'}}) }}
                     {{ form_errors(form.pais) }}
                 </div>
             </div>
             <div class="row">
                 <div class="col-md-12 form-group">
-                    {{ form_label(form.institucionExtranjera, null, {'label_attr': {'class': 'form-label'}}) }}
-                    {{ form_widget(form.institucionExtranjera, {'attr': {'class': 'form-control select2'}}) }}
-                    {{ form_errors(form.institucionExtranjera) }}
+                    {{ form_label(form.institucionesExtranjeras, null, {'label_attr': {'class': 'form-label'}}) }}
+                    {{ form_widget(form.institucionesExtranjeras, {'attr': {'class': 'form-control select2'}}) }}
+                    {{ form_errors(form.institucionesExtranjeras) }}
                 </div>
             </div>
 
@@ -242,26 +243,6 @@
 
             $('#convenio_fechaSuscribe').datetimepicker({ format: 'DD/MM/YYYY' });
             $('#convenio_fechaCaducidad').datetimepicker({ format: 'DD/MM/YYYY' });
-
-            $('#convenio_pais').on('change', function () {
-                if ($(this).val() != "") {
-                    HoldOn.open({ theme: "sk-cube-grid", message: 'Cargando instituciones...', textColor: "white" });
-                    var url = "{{ path('app_institucion_extranjera_institucion_dado_pais', {'id':'idP'}) }}";
-                    url = url.replace('idP', $(this).val());
-                    $.get(url, function (data) {
-                        $('#convenio_institucionExtranjera option').remove();
-                        $('#convenio_institucionExtranjera').append(new Option('Seleccione', ""));
-                        for (var i = 0; i < data.length; i++) {
-                            $('#convenio_institucionExtranjera').append(new Option(data[i].nombre, data[i].id));
-                        }
-                        HoldOn.close()
-                    });
-                }
-            });
-
-
-
-
 
             $('#convenio_modalidad').on('change', function () {
                 if ($(this).val() == 5) {

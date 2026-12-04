@@ -32,9 +32,9 @@ class ConvenioRepository extends ServiceEntityRepository
 
     public function edit(Convenio $entity, bool $flush = true): Convenio
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;
@@ -52,14 +52,29 @@ class ConvenioRepository extends ServiceEntityRepository
     public function getByIdEntidad(int $idEntidad)
     {
         $response = $this->createQueryBuilder('c')
-            ->innerJoin('c.creadoPor', 'p')
-            ->innerJoin('p.entidad', 'e')
-            ->where('e.id = :idEntidad')
+            ->select('DISTINCT c')
+            ->leftJoin('c.creadoPor', 'p')
+            ->leftJoin('p.entidad', 'e')
+            ->leftJoin('c.institucionesCubanas', 'participante')
+            ->where('e.id = :idEntidad OR participante.id = :idEntidad')
             ->setParameter('idEntidad', $idEntidad)
             ->orderBy('c.id', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
         return $response;
+    }
+
+    /** @return Convenio[] */
+    public function findWithParticipants(): array
+    {
+        return $this->createQueryBuilder('c')
+            ->addSelect('cubana', 'extranjera', 'paisParticipante', 'paisReferencia')
+            ->leftJoin('c.institucionesCubanas', 'cubana')
+            ->leftJoin('c.institucionesExtranjeras', 'extranjera')
+            ->leftJoin('extranjera.pais', 'paisParticipante')
+            ->leftJoin('c.pais', 'paisReferencia')
+            ->orderBy('c.id', \SortDirection::Descending)
+            ->getQuery()->getResult();
     }
 
     public function getConveniosVigentes()
@@ -119,14 +134,26 @@ class ConvenioRepository extends ServiceEntityRepository
 
     public function getConveniosPorPais()
     {
-        $data = $this->createQueryBuilder('c')
-            ->innerJoin('c.pais', 'p')
-            ->select('p.nombre as name', 'COUNT(c.id) as y')
-            ->groupBy('p.id', 'p.nombre')
-            ->orderBy('y', \SortDirection::Descending)
-            ->setMaxResults(10)
-            ->getQuery()
-            ->getResult();
+        $data = $this->getEntityManager()->getConnection()->fetchAllAssociative(<<<'SQL'
+            SELECT p.nombre AS name, COUNT(DISTINCT participantes.convenio_id) AS y
+            FROM (
+                SELECT c.id AS convenio_id, c.pais_id FROM convenio.tbd_convenio c
+                WHERE c.pais_id IS NOT NULL AND NOT EXISTS (
+                    SELECT 1 FROM convenio.tbr_convenio_institucion_extranjera r
+                    JOIN tramite.tbd_institucion_extranjera i ON i.id = r.institucion_id
+                    WHERE r.convenio_id = c.id AND i.pais_id IS NOT NULL
+                )
+                UNION
+                SELECT r.convenio_id, i.pais_id
+                FROM convenio.tbr_convenio_institucion_extranjera r
+                JOIN tramite.tbd_institucion_extranjera i ON i.id = r.institucion_id
+                WHERE i.pais_id IS NOT NULL
+            ) participantes
+            JOIN estructura.tbn_pais p ON p.id = participantes.pais_id
+            GROUP BY p.id, p.nombre
+            ORDER BY y DESC, p.nombre
+            LIMIT 10
+            SQL);
         
         $formattedData = [];
         foreach ($data as $item) {
@@ -167,8 +194,8 @@ class ConvenioRepository extends ServiceEntityRepository
     public function getConveniosPorInstitucionCubana()
     {
         $data = $this->createQueryBuilder('c')
-            ->innerJoin('c.institucionCubana', 'i')
-            ->select('i.nombre as name', 'COUNT(c.id) as y')
+            ->innerJoin('c.institucionesCubanas', 'i')
+            ->select('i.nombre as name', 'COUNT(DISTINCT c.id) as y')
             ->groupBy('i.id', 'i.nombre')
             ->orderBy('y', \SortDirection::Descending)
             ->setMaxResults(10)
@@ -190,8 +217,8 @@ class ConvenioRepository extends ServiceEntityRepository
     public function getConveniosPorInstitucionExtranjera()
     {
         $data = $this->createQueryBuilder('c')
-            ->innerJoin('c.institucionExtranjera', 'i')
-            ->select('i.nombre as name', 'COUNT(c.id) as y')
+            ->innerJoin('c.institucionesExtranjeras', 'i')
+            ->select('i.nombre as name', 'COUNT(DISTINCT c.id) as y')
             ->groupBy('i.id', 'i.nombre')
             ->orderBy('y', \SortDirection::Descending)
             ->setMaxResults(10)

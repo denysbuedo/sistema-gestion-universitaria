@@ -8,22 +8,22 @@
     </div>
 
     <div class="col-md-4">
-        <label class="text-muted small text-uppercase fw-bold mb-1 d-block border-bottom pb-1">Institución Cubana</label>
-        <p class="fs-6">{{ item.institucionCubana.nombre | default('N/A') }}</p>
+        <label class="text-muted small text-uppercase fw-bold mb-1 d-block border-bottom pb-1">Instituciones cubanas</label>
+        <p class="fs-6">{{ item.institucionesCubanasNombres|default('No definidas', true) }}</p>
     </div>
 
     {# Fila 2: Datos de Contraparte y Clasificación #}
     <div class="col-md-4">
-        <label class="text-muted small text-uppercase fw-bold mb-1 d-block border-bottom pb-1">Institución Extranjera</label>
-        <p class="fs-6 text-info fw-semibold">{{ item.institucionExtranjera.nombre | default('No definida') }}</p>
+        <label class="text-muted small text-uppercase fw-bold mb-1 d-block border-bottom pb-1">Instituciones extranjeras</label>
+        <p class="fs-6 text-info fw-semibold">{{ item.institucionesExtranjerasNombres|default('No definidas', true) }}</p>
     </div>
 
     <div class="col-md-4">
-        <label class="text-muted small text-uppercase fw-bold mb-1 d-block border-bottom pb-1">Ubicación</label>
+        <label class="text-muted small text-uppercase fw-bold mb-1 d-block border-bottom pb-1">Países participantes</label>
         <p class="fs-6 d-flex align-items-center">
             <span class="badge bg-light text-primary border me-2">{{ item.region.nombre | default('') }}</span>
             <span class="text-secondary opacity-50 mx-2"> &nbsp;|&nbsp; </span>
-            <span class="text-dark">{{ item.pais.nombre | default('') }}</span>
+            <span class="text-dark">{{ item.paisesParticipantes|map(p => p.nombre)|join('; ') }}</span>
         </p>
     </div>
 

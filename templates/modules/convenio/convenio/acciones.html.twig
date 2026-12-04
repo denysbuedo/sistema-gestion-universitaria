@@ -147,7 +147,7 @@
                         <tr>
                             <td width="1%">{{ loop.index }}</td>
                             <td>{{ item.nombre }}</td>
-                            <td>{{ item.responsable == 'cubana' ? convenio.institucionCubana.nombre|default('Institución cubana') : (item.responsable == 'extranjera' ? convenio.institucionExtranjera.nombre|default('Institución extranjera') : (item.responsable == 'ambas' ? 'Ambas instituciones' : 'Sin asignar')) }}</td>
+                            <td>{{ item.responsable == 'cubana' ? convenio.institucionesCubanasNombres|default('Instituciones cubanas', true) : (item.responsable == 'extranjera' ? convenio.institucionesExtranjerasNombres|default('Instituciones extranjeras', true) : (item.responsable == 'ambas' ? 'Todas las instituciones participantes' : 'Sin asignar')) }}</td>
                             <td width="10%" class="text-center">
                                 <button title="Eliminar" class="btn btn-outline-danger elementRemove"
                                         style="min-width: auto; padding: 4px 8px;"
