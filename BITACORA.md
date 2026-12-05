@@ -805,3 +805,45 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
   una solicitud de prueba autorizada. Esas pantallas compilan, pero no existe una
   solicitud productiva sobre la que ejercerlas; no se ejecutaron acciones de cambio
   de estado por GET ni aprobaciones sobre datos reales.
+
+### 2026-12-05 — Acreditación como eje principal del tablero de Evaluación
+
+- Revisión `5ed8e32464ad0b983196b0faefce1f65e6e6ddeb`, release activa
+  `/var/www/akademos/releases/20261205-accreditation-5ed8e32`.
+- Cuatro gráficas de categorías y cuatro indicadores de cobertura: instituciones,
+  ofertas de pregrado, maestrías/especialidades y doctorados. Cifras en las barras,
+  azul institucional y gris para Sin categoría registrada. Las solicitudes y sus
+  gráficas permanecen debajo, en una sección desplegable; se dibujan al abrirla.
+- Los indicadores expresan con categoría registrada / total, sin equiparar
+  Autorizada con otras categorías ni afirmar vigencia normativa. No se calculan
+  vencimientos a partir de datos incompletos.
+- Una consulta agregada independiente de las solicitudes de evaluación. Incluye
+  instituciones activas, ofertas de programas de pregrado activos en instituciones
+  activas y programas de maestría/especialidad/doctorado activos y aprobados
+  (estado 7, coherente con los catálogos de Posgrado/Grado Científico).
+- Pregrado cuenta una combinación programa/institución, no cada modalidad o fila
+  repetida de oferta. La categoría actual del sujeto prevalece; cuando falta se
+  utiliza el registro auxiliar más reciente por emisión e ID. Los antecedentes
+  no multiplican los totales. Instituciones y programas sin categoría siguen
+  visibles. Se mantiene el alcance nacional o por entidad de la portada.
+- Prueba transaccional con dos entidades: modalidades/ofertas duplicadas,
+  antecedentes repetidos, categoría actual frente a antecedente, recuperación
+  desde auxiliares, programas pendientes/inactivos excluidos, doctorado separado,
+  categoría ausente y aislamiento. Tres pruebas de datos/edición: 39 aserciones;
+  dos pruebas de acceso/portada: seis aserciones. Total: cinco pruebas, 45 aserciones.
+- Navegador local de escritorio y móvil a 390 px: cuatro gráficas, cuatro
+  indicadores, solicitudes inicialmente recogidas y apertura correcta, sin
+  desbordamiento ni excepciones JavaScript. Plantillas, contenedor y JS válidos.
+- Candidata y versión activa: datos JSON de las cuatro gráficas reconciliados con
+  el servicio y sus sumas; ámbito inexistente vacío. Durante la comprobación:
+  instituciones 38/38 con categoría; pregrado 683/823; maestrías/especialidades
+  242/435; doctorados 83/116. Son cifras del momento de verificación.
+- Los 33 accesos de Evaluación siguieron respondiendo HTTP 200. Salud/login y
+  recursos HTTPS 200, inicio OIDC 302. CSS y JS servidos por HAProxy cotejados
+  byte a byte. Activación atómica y recarga PHP-FPM.
+- Se verificaron los seis archivos del paquete y la ausencia de diferencias
+  exclusivas del servidor antes de reemplazarlos. Respaldo completo/configuración
+  protegida en `/var/backups/akademos/20261205-accreditation-5ed8e32`, comprobado
+  con pg_restore. Sin migraciones ni cambios de datos o permisos productivos.
+- Reversión de código: current a `20261205-evaluacion-d5e6d5b` y recargar FPM.
+  Pendiente: revisión visual del usuario.
