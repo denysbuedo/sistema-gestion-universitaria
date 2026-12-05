@@ -140,3 +140,33 @@
 .sgu-process-dashboard :is(.content-header h1,.pg-header h1,.td-header h1,.admin-home-heading h1) > i,
 .sgu-process-dashboard .international-heading > .international-icon { display: none; }
 .sgu-process-dashboard .international-area { box-shadow: none !important; border-radius: 8px; }
+
+/* The shell owns page spacing: nested module containers must not add it again. */
+.sgu-process-dashboard .content-wrapper > .content {
+    padding: 24px !important;
+}
+.sgu-process-dashboard .content-wrapper > .content > .container-fluid {
+    max-width: 1500px; padding: 0; margin: 0 auto;
+}
+.sgu-process-dashboard :is(.pg-page,.rrhh-wrap,.pg-wrap,.td-dashboard,.international-home,.admin-home,.dashboard-container,.pm-main,.dashboard-overview) {
+    padding: 0 !important; margin: 0 !important; max-width: none; width: auto;
+}
+.sgu-process-dashboard :is(.content-header,.pg-header:not(:empty),.td-header,.international-heading,.admin-home-heading,.dashboard-heading,.pm-main > div:first-child) {
+    box-sizing: border-box; min-height: 96px; margin: 0 0 20px !important; padding: 0 !important;
+    align-items: flex-start;
+}
+.sgu-process-dashboard :is(.content-header,.pg-header,.td-header,.international-heading,.admin-home-heading,.dashboard-heading,.pm-main > div:first-child) h1 {
+    margin: 0 0 6px !important;
+}
+.sgu-process-dashboard .rrhh-heading { margin: 0; align-items: flex-start; }
+.sgu-process-dashboard .rrhh-period-form { margin: 0; }
+.sgu-process-dashboard .international-heading p + p { margin-top: 6px; font-size: 12px !important; }
+@media(max-width:767px) {
+    .sgu-process-dashboard .content-wrapper > .content { padding: 16px !important; }
+    .sgu-process-dashboard :is(.content-header,.pg-header:not(:empty),.td-header,.international-heading,.admin-home-heading,.dashboard-heading,.pm-main > div:first-child) {
+        min-height: 0;
+    }
+}
+.sgu-process-dashboard .content .container-fluid { padding: 0 !important; }
+.sgu-process-dashboard .pm-main > div:first-child { align-items: flex-start !important; }
+.sgu-process-dashboard .pm-main > .pm-section:nth-child(2) { display: none; }

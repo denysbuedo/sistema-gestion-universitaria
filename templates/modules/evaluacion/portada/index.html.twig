@@ -5,7 +5,7 @@
 <header class="admin-home-heading"><div><h1>Evaluación y acreditación</h1><p>{{ alcance }} · Estado de la acreditación institucional y de los programas académicos.</p></div>
 <div class="admin-quick-links">{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_SOLICITUD') %}<a class="btn-lux-sm" href="{{ path('app_solicitud_index') }}"><i class="fas fa-clipboard-list"></i> Solicitudes</a>{% endif %}</div></header>
 <section aria-labelledby="eval-accreditation-title">
-<h2 id="eval-accreditation-title" class="eval-section-title">Panorama de acreditación</h2>
+<h2 id="eval-accreditation-title" class="sr-only">Panorama de acreditación</h2>
 <div class="admin-indicators">
 {% for key,label in {'ies':'Instituciones','pregrado':'Ofertas de pregrado','posgrado':'Maestrías y especialidades','doctorado':'Doctorados'} %}
 <div class="admin-indicator"><i class="fas fa-award" aria-hidden="true"></i><div><div class="admin-indicator-value">{{ accreditations[key].withCategory|number_format(0, ',', '.') }}<small class="eval-indicator-total"> / {{ accreditations[key].total|number_format(0, ',', '.') }}</small></div><div class="admin-indicator-label">{{ label }} con categoría registrada</div></div></div>
