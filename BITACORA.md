@@ -703,3 +703,48 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
   conservando las tablas nuevas. El código anterior solo interpreta partes; no
   utilizarlo para modificar estas asignaciones durante una reversión.
 - Pendiente: comprobación visual y funcional del usuario en producción.
+
+### 2026-12-05 — Rediseño de Administración
+
+- Revisión `38065acef93fda3836f65596ed19cbf63b1b51d1`, release activa
+  `/var/www/akademos/releases/20261205-admin-38065ac`. Paquete diferencial de
+  27 archivos, cotejado mediante SHA-256 y manifiesto.
+- Portada con cuatro indicadores planos, actividad de siete días y barras
+  horizontales de usuarios por rol con cifras visibles. Azul institucional,
+  sin tarjetas multicolores ni sombras. Gráficos servidos desde recursos locales;
+  se eliminó la dependencia de Chart.js por CDN. Accesos rápidos según permisos.
+- Estilo compartido para usuarios, roles, módulos, funcionalidades, idiomas y
+  notificaciones: formularios, detalles, botones, exportaciones y estados.
+  Los selectores de roles/permisos ocupan el ancho disponible; enlaces de regreso
+  en formularios. Se retiraron estilos duplicados y manejadores de menú que
+  trasladaban todos los desplegables al documento sin conservar su propietario.
+- Los filtros de estado, módulo y lectura son desplegables debajo de la búsqueda
+  general. Se reutiliza la instancia DataTables existente, sin reinicializarla.
+  Menús con etiqueta Opciones, cierre por el mismo botón y tratamiento común al
+  desplazar. Búsqueda y paginación adaptadas para evitar ensanchar la vista móvil.
+- Validación: 33 plantillas válidas y JavaScript estático/renderizado válido.
+  Cuatro pruebas de portada administrativa y autorización local: 19 aserciones.
+  Verificador autenticado de solo lectura: 20 pantallas administrativas HTTP 200
+  tanto localmente como en producción, incluidos formularios y detalles.
+- Navegador local real: dos gráficos, cuatro indicadores, ausencia de sombras,
+  filtro de roles, apertura/cierre de menú, formularios de usuario/rol y enlaces
+  de regreso. Escritorio 1440 px y móvil 390 px; sin desbordamiento de página
+  ni excepciones JavaScript. Sesión temporal de revisión retirada al terminar.
+- Una ejecución más amplia aprobó 42 de 43 casos; Posgrado falló por ausencia de
+  nivel_cine en la base local de pruebas. Se conserva como deuda de sincronización
+  de fixtures/esquema de pruebas; no se modificó ese módulo ni su base productiva.
+- La primera activación revirtió automáticamente por una aserción antigua del
+  verificador de Convenios: responsables históricos que ya no participan en el
+  instrumento. Se reprodujo en la release anterior y se cotejó que entidad,
+  formulario, controlador y plantilla de acciones son idénticos entre releases.
+  El verificador conserva la evidencia original y compara la selección visible
+  con la intersección histórica/vigente. No se alteraron acciones ni participantes.
+- Activación final: 20 lecturas administrativas y siete de Internacionalización
+  HTTP 200; salud, login y recursos nuevos HTTPS 200, OIDC 302. Sin migraciones,
+  cambios de roles, vínculos de identidad ni modificación funcional de permisos.
+- Respaldo completo y configuración protegida verificados antes del despliegue:
+  `/var/backups/akademos/20261205-admin-38065ac`. Reversión: restaurar current a
+  `20261204-actions-b587563` y recargar PHP-FPM; no restaurar la base para revertir
+  un cambio de presentación.
+- Pendiente: revisión visual del usuario y decisión futura sobre la presentación
+  de responsables históricos retirados de las participantes de un convenio.
