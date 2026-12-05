@@ -881,3 +881,20 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
   Sin cambios de datos, permisos ni esquema. Reversión: current a
   `20261205-accreditation-5ed8e32` y recargar PHP-FPM.
 - Pendiente: conformidad visual del usuario.
+
+## 2026-12-05 — Alineación vertical entre portadas
+
+- Corregida la observación del usuario sobre saltos de altura. El contenedor base
+  controla ahora el espacio exterior; se eliminan rellenos anidados y márgenes
+  independientes de las cabeceras. Reserva común de cabecera en escritorio.
+- Títulos de las doce portadas revisadas en navegador a 1440 px: coordenada Y=81;
+  primera fila de indicadores Y=197 en las once que la tienen. En móvil los títulos
+  comparten Y=73 y el contenido fluye según textos y controles, sin recortes.
+- Se integró la nota contextual de Internacionalización en su cabecera y se conservó
+  accesible el título de la sección de acreditación, evitando espacio adicional.
+- Sin desbordamientos ni excepciones JS a 1440/390 px. Cuatro plantillas válidas;
+  las 19 portadas responden 200 en la candidata. Salud/login HTTPS 200 y CSS servido
+  cotejado con el paquete. Release `9ebc5b1`, respaldo verificado en
+  `/var/backups/akademos/20261205-dashboard-alignment-9ebc5b1`.
+- Reversión: current a `20261205-dashboards-06941f3` y recargar PHP-FPM.
+  Sin cambios de datos, permisos ni esquema.
