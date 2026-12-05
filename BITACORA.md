@@ -847,3 +847,37 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
   con pg_restore. Sin migraciones ni cambios de datos o permisos productivos.
 - Reversión de código: current a `20261205-evaluacion-d5e6d5b` y recargar FPM.
   Pendiente: revisión visual del usuario.
+
+## 2026-12-05 — Diseño común de las portadas de procesos
+
+- Activada en producción la revisión `06941f3`: una hoja de estilos y un tema de
+  gráficas compartidos por las portadas. Tipografía Segoe UI/Arial, títulos de
+  26 px, indicadores de 32 px, azul institucional, tarjetas planas de borde fino
+  y radio de 8 px. Unificados también los paneles y las leyendas; se conserva la
+  disposición y orientación funcional de las gráficas y los filtros de cada proceso.
+- Incluye Pregrado, Posgrado, Grado Científico, RRHH, Transformación Digital,
+  Internacionalización, Evaluación, Administración, Personal, Instituciones,
+  Auditoría y las portadas heredadas. Las portadas sin resumen estadístico muestran
+  un estado informativo coherente, sin inventar indicadores. La portada general
+  comparte la familia tipográfica y el acabado de las tarjetas.
+- Chart.js se sirve localmente, versión 4.6.2 y licencia MIT conservada. Se carga
+  únicamente en las cinco portadas que lo usan. Las leyendas HTML y las gráficas
+  utilizan la misma paleta. El tema mantiene datos, callbacks y ejes múltiples.
+- Validación: 532 plantillas Twig válidas; 18 pruebas funcionales, 84 aserciones.
+  Navegador a 1440 y 390 px en 13 portadas, más Posgrado/Grado Científico con HTML
+  renderizado por la candidata contra la base vigente: sin desbordamientos ni
+  excepciones JavaScript. Verificados ejes múltiples, callbacks, datos y orientación
+  horizontal sin modificar las opciones de origen de Highcharts.
+- Las 19 portadas devolvieron HTTP 200 tanto antes del cambio como en la candidata
+  y tras activarla. Las cuatro gráficas de acreditación conservaron sus datos y
+  el aislamiento por entidad. Salud/login HTTPS 200; inicio OIDC 302; CSS, JS y
+  Chart.js servidos por HAProxy cotejados byte a byte con la release.
+- La base local sigue pendiente de sincronizar columnas históricas de Posgrado;
+  sus portadas y las de Grado Científico se comprobaron con la base productiva,
+  sin aplicar migraciones como parte de este cambio visual.
+- Paquete: 20 archivos de Git cotejados por tamaño y SHA-256. Sin diferencias
+  exclusivas del servidor en las rutas sustituidas. Respaldo de base/configuración
+  verificado con pg_restore en `/var/backups/akademos/20261205-dashboards-06941f3`.
+  Sin cambios de datos, permisos ni esquema. Reversión: current a
+  `20261205-accreditation-5ed8e32` y recargar PHP-FPM.
+- Pendiente: conformidad visual del usuario.
