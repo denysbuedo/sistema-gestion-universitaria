@@ -748,3 +748,60 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
   un cambio de presentación.
 - Pendiente: revisión visual del usuario y decisión futura sobre la presentación
   de responsables históricos retirados de las participantes de un convenio.
+
+### 2026-12-05 — Rediseño integral de Evaluación
+
+- Revisión `d5e6d5b83317fb78aeb1fc2f86b03d5c23220850`, release activa
+  `/var/www/akademos/releases/20261205-evaluacion-d5e6d5b`. Paquete diferencial de
+  63 archivos verificados por manifiesto/SHA-256. Antes de copiar se cotejaron
+  los archivos afectados contra la revisión anterior: ninguna diferencia de
+  contenido exclusiva del servidor.
+- Diseño institucional compartido con Administración: superficies planas, azul,
+  tipografía moderada, iconos, acciones/exportaciones ordenadas, regreso desde
+  formularios y filtros desplegables fuera del encabezado. Incluye solicitudes,
+  plan anual, informes, planes de trabajo, aplazamientos, comisiones, convocatorias,
+  categorías de acreditación y clasificadores. Se conservan los scripts propios
+  de los formularios; se retiran manejadores de menú y estilos duplicados.
+- Resumen de solicitud reorganizado en campos legibles; tamaños móviles y
+  selección de miembros revisados. Archivo seleccionado con nombre y tamaño,
+  eliminando la etiqueta superpuesta antigua. Fotos con alternativa predeterminada.
+  Corrección de la referencia visual del organismo de las universidades de Posgrado.
+- Portada con cuatro indicadores, solicitudes por estado/ámbito y cinco registros
+  recientes. Tres consultas escalares, sin hidratar programas/documentos.
+  ROLE_ADMIN y el rol activo ROL_EVALUACION tienen vista nacional; otros usuarios
+  ven la entidad asociada a su persona, incluida la titularidad de programas de
+  pregrado y posgrado. Sin entidad, los agregados están vacíos. Esta delimitación
+  es de la portada nueva; no se redefine la autorización de las rutas heredadas.
+- Producción tiene cero solicitudes de Evaluación; se muestran ceros y estados
+  vacíos reales. No se crearon solicitudes para rellenar gráficas ni se cambió
+  el estado de procesos durante la revisión.
+- Se reemplazó el acceso obsoleto a $_em en los repositorios de Evaluación por
+  getEntityManager(). Prueba transaccional de modificación de convocatoria,
+  comisión y tres clasificadores. Otra prueba crea dos entidades con solicitudes
+  institucionales, de pregrado y posgrado y verifica aislamiento y agregación.
+- Ocho pruebas, 41 aserciones, aprobadas: agregados/ediciones y permisos
+  administrativos/de Evaluación, incluidos 403 sin permisos. Fixtures protegidos
+  por comprobación explícita de gestion_universitaria_test y reversión transaccional.
+  Contenedor válido, 46 plantillas válidas y JavaScript estático/renderizado válido.
+- Navegador local: portada, listado de solicitudes, convocatoria y comisión;
+  cuatro vistas móviles a 390 px, sin desbordamiento ni errores JavaScript.
+  Se verificaron cuatro indicadores, seis filtros, una sola fila de encabezado,
+  iconos, regreso y ausencia de sombras. Sesión temporal retirada al terminar.
+- Localmente siguen pendientes las migraciones históricas de CINE y modalidades
+  de sede central. Bloquean tres formularios con la copia local antigua:
+  registrar solicitud y modificar acreditación de posgrado/pregrado. Se verificó
+  que los mismos formularios funcionan en producción; no se alteró ese esquema
+  para este despliegue. La deuda local de CINE registrada anteriormente afecta
+  también a la copia de desarrollo, además de la de pruebas.
+- En el servidor se cotejaron 33 rutas disponibles antes/después y en la candidata,
+  todas HTTP 200. Regresión de Administración: 20 lecturas HTTP 200. Salud/login
+  y recursos nuevos HTTPS 200; OIDC 302; contenido del JS compartido servido por
+  HAProxy cotejado byte a byte con el candidato. Activación atómica y recarga FPM.
+- Respaldo completo verificado con pg_restore y configuración protegida en
+  `/var/backups/akademos/20261205-evaluacion-d5e6d5b`. Sin migraciones ni cambios
+  de roles/vínculos de identidad. Reversión: current a `20261205-admin-38065ac`
+  y recarga PHP-FPM, conservando la base.
+- Pendiente: revisión visual del usuario y recorrido de aprobación/dictámenes con
+  una solicitud de prueba autorizada. Esas pantallas compilan, pero no existe una
+  solicitud productiva sobre la que ejercerlas; no se ejecutaron acciones de cambio
+  de estado por GET ni aprobaciones sobre datos reales.
