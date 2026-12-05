@@ -32,9 +32,9 @@ class SolicitudDictamenComisionRepository extends ServiceEntityRepository
 
     public function edit(SolicitudDictamenComision $entity, bool $flush = true): SolicitudDictamenComision
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

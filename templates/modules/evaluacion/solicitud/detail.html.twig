@@ -1,43 +1,11 @@
-<div class="card-body">
-    <div class="row">
-        <div class="col-6">
-            </h5>
-            <h5 class="mb-0"><b>Organismo:</b>
-                {% if solicitud.tipoSolicitud == 'institucion' %}
-                    {{ solicitud.institucion.estructura.estructura.siglas | default('') }}
-                {% elseif  solicitud.tipoSolicitud == 'programa_pregrado' %}
-                    {{ solicitud.programaPregrado.centroRector.estructura.estructura.siglas | default('') }}
-                {% elseif  solicitud.tipoSolicitud == 'programa_posgrado' %}
-                    {{ solicitud.programaPosgrado.universidad.estructura.estructura.siglas | default('') }}
-                {% endif %}
-            </h5>
-            <h5 class="mb-0"><b>Evaluación actual:</b> {{ solicitud.categoriaAcreditacionActual | default('') }}
-            </h5>
-            <h5 class="mb-0"><b>Fecha
-                    propuesta:</b> {% if solicitud.fechaPropuesta is not null %} {{ solicitud.fechaPropuesta | date('d/m/Y') }} {% else %} {{ '' }} {% endif %}
-            </h5>
-            <h5 class="mb-0"><b>Fecha
-                    aprobada:</b> {% if solicitud.fechaAprobada is not null %} {{ solicitud.fechaAprobada | date('d/m/Y') }} {% else %} {{ '' }} {% endif %}
-            </h5>
-        </div>
-        <div class="col-6">
-            <h5 class="mb-0"><b>Institución:</b>
-                {% if solicitud.tipoSolicitud == 'institucion' %}
-                    {{ solicitud.institucion.nombre | default('') }}
-                {% elseif  solicitud.tipoSolicitud == 'programa_pregrado' %}
-                    {{ solicitud.programaPregrado.centroRector.nombre | default('') }}
-                {% elseif  solicitud.tipoSolicitud == 'programa_posgrado' %}
-                    {{ solicitud.programaPosgrado.universidad.nombre | default('') }}
-                {% endif %}
-            </h5>
-            {% if solicitud.tipoSolicitud == 'programa_pregrado' %}
-                <h5 class="mb-0"><b>Programa de pregrado:</b> {{ solicitud.programaPregrado.nombre | default('') }}</h5>
-            {% elseif solicitud.tipoSolicitud == 'programa_posgrado' %}
-                <h5 class="mb-0"><b>Programa de posgrado:</b> {{ solicitud.programaPosgrado.nombre | default('') }}</h5>
-            {% endif %}
-            <h5 class="mb-0"><b>Estado:</b> {{ solicitud.estadoSolicitud.nombre | default('') }}</h5>
-
-        </div>
-    </div>
-</div>
-<hr>
+{% set institucion = solicitud.tipoSolicitud == 'institucion' ? solicitud.institucion : (solicitud.tipoSolicitud == 'programa_pregrado' ? solicitud.programaPregrado.centroRector|default(null) : solicitud.programaPosgrado.universidad|default(null)) %}
+<section class="eval-summary" aria-label="Resumen de la solicitud">
+<dl class="eval-detail-grid">
+<div><dt>Organismo</dt><dd>{{ solicitud.tipoSolicitud == 'programa_posgrado' ? institucion.estructura.siglas|default('—') : institucion.estructura.estructura.siglas|default('—') }}</dd></div>
+<div><dt>Institución</dt><dd>{{ institucion.nombre|default('—') }}</dd></div>
+{% if solicitud.tipoSolicitud == 'programa_pregrado' %}<div><dt>Programa de pregrado</dt><dd>{{ solicitud.programaPregrado.nombre|default('—') }}</dd></div>{% elseif solicitud.tipoSolicitud == 'programa_posgrado' %}<div><dt>Programa de posgrado</dt><dd>{{ solicitud.programaPosgrado.nombre|default('—') }}</dd></div>{% endif %}
+<div><dt>Categoría de acreditación actual</dt><dd>{{ solicitud.categoriaAcreditacionActual|default('—',true) }}</dd></div>
+<div><dt>Estado</dt><dd>{{ solicitud.estadoSolicitud.nombre|default('—') }}</dd></div>
+<div><dt>Fecha propuesta</dt><dd>{{ solicitud.fechaPropuesta ? solicitud.fechaPropuesta|date('d/m/Y') : '—' }}</dd></div>
+<div><dt>Fecha aprobada</dt><dd>{{ solicitud.fechaAprobada ? solicitud.fechaAprobada|date('d/m/Y') : '—' }}</dd></div>
+</dl></section>

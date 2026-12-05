@@ -1,11 +1,25 @@
 {% extends 'baseAdmin.html.twig' %}
-
-{% block title %}Portada Evaluación{% endblock %}
-
+{% block title %}Evaluación{% endblock %}
 {% block body %}
-
-    Portada Evaluación
-
+<div class="admin-home">
+<header class="admin-home-heading"><div><h1>Evaluación y acreditación</h1><p>{{ alcance }} · Seguimiento de solicitudes, documentación y procesos de evaluación.</p></div>
+<div class="admin-quick-links">{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_SOLICITUD') %}<a class="btn-lux-sm" href="{{ path('app_solicitud_index') }}"><i class="fas fa-clipboard-list"></i> Solicitudes</a>{% endif %}</div></header>
+<div class="admin-indicators">
+{% for indicator in [
+ {value:summary.kpis.total,label:'Solicitudes registradas',icon:'clipboard-list'},
+ {value:summary.kpis.pendientes,label:'Solicitadas o en revisión',icon:'search'},
+ {value:summary.kpis.informes,label:'Con informe de autoevaluación',icon:'file-alt'},
+ {value:summary.kpis.planes,label:'Con plan de trabajo',icon:'tasks'}
+] %}<div class="admin-indicator"><i class="fas fa-{{ indicator.icon }}" aria-hidden="true"></i><div><div class="admin-indicator-value">{{ indicator.value|number_format(0, ',', '.') }}</div><div class="admin-indicator-label">{{ indicator.label }}</div></div></div>{% endfor %}
+</div>
+<div class="admin-chart-grid">
+<section class="card"><div class="card-header"><h2 class="card-title"><i class="fas fa-stream label-icon"></i>Estado de las solicitudes</h2></div><div class="card-body"><p class="admin-chart-description">Distribución según la etapa actual de cada solicitud.</p><div id="eval-status-chart" class="admin-chart" data-values="{{ summary.states|json_encode|e('html_attr') }}" aria-label="Solicitudes por estado"></div></div></section>
+<section class="card"><div class="card-header"><h2 class="card-title"><i class="fas fa-chart-bar label-icon"></i>Ámbitos de evaluación</h2></div><div class="card-body"><p class="admin-chart-description">Instituciones y programas de pregrado y posgrado.</p><div id="eval-types-chart" class="admin-chart" data-values="{{ summary.types|json_encode|e('html_attr') }}" aria-label="Solicitudes por ámbito"></div></div></section>
+</div>
+<section class="card"><div class="card-header"><h2 class="card-title"><i class="fas fa-history label-icon"></i>Últimas solicitudes registradas</h2></div><div class="card-body"><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Institución o programa</th><th>Ámbito</th><th>Fecha propuesta</th><th>Estado</th></tr></thead><tbody>
+{% set tipos={'institucion':'Institución','programa_pregrado':'Pregrado','programa_posgrado':'Posgrado'} %}
+{% for item in summary.recent %}<tr><td>{{ item.nombre|default('Sin información',true) }}</td><td>{{ tipos[item.tipo]|default(item.tipo) }}</td><td class="text-nowrap">{{ item.fecha ? item.fecha|date('d/m/Y') : '—' }}</td><td>{{ item.estado }}</td></tr>{% else %}<tr><td colspan="4" class="admin-empty">No hay solicitudes registradas para este ámbito.</td></tr>{% endfor %}
+</tbody></table></div></div></section>
+</div>
 {% endblock %}
-
-
+{% block javascripts %}<script src="{{ asset('assets/js/evaluacion-home.js') }}?v=20261205"></script>{% endblock %}

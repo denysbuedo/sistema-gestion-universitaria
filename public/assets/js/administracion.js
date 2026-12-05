@@ -16,10 +16,12 @@
             $(this).addClass('admin-options-button').attr('aria-label', 'Opciones del registro').append(document.createTextNode(' Opciones'));
         });
         var parts = location.pathname.split('/').filter(Boolean);
+        var isEvaluation = document.body.classList.contains('module-evaluacion');
+        var root = '/' + parts[0] + '/';
         if (parts.length > 2) {
-            var back = '/administracion/' + parts[1] + '/';
-            if (parts[1] === 'configuracion' || parts[1] === 'notificaciones') back = '/administracion/' + parts[1] + '/listar';
-            if (parts[1] === 'cambio_clave') back = '/administracion/usuario/';
+            var back = root + parts[1] + '/';
+            if (!isEvaluation && (parts[1] === 'configuracion' || parts[1] === 'notificaciones')) back = root + parts[1] + '/listar';
+            if (!isEvaluation && parts[1] === 'cambio_clave') back = root + 'usuario/';
             var $header = $('.content .card>.card-header').first();
             if ($header.length && !$header.find('a.admin-back').length) {
                 var $actions = $header.children('.admin-header-actions').first();
@@ -32,7 +34,9 @@
             var api = $(this).DataTable(), $filters = $('<div class="admin-list-filters" aria-label="Filtrar listado"></div>');
             api.columns().every(function (index) {
                 var column = this, name = $(column.header()).text().trim();
-                if (!['Estado', 'Estado Global', 'Módulo', 'Leído'].includes(name)) return;
+                var names = ['Estado', 'Estado Global', 'Módulo', 'Leído'];
+                if (isEvaluation) names = names.concat(['Organismo', 'Institución', 'Universidad', 'Prog. pregrado', 'Prog. posgrado', 'Programa de pregrado', 'Programa de posgrado', 'Estado de la solicitud', 'Convocatoria', 'Año', 'Categoría de acreditación', 'Eval. actual', 'Rol', 'Evaluación actual', 'Años de vigencia']);
+                if (!names.includes(name)) return;
                 var id = api.table().node().id + '-filter-' + index;
                 var $field = $('<div></div>'), $select = $('<select class="form-control no-select2"><option value="">Todos</option></select>').attr('id', id);
                 $('<label></label>').attr('for', id).text(name === 'Estado Global' ? 'Estado' : name).appendTo($field);

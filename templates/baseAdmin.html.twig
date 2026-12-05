@@ -668,11 +668,14 @@ scratch. This page gets rid of all links and provides the needed markup only.
     {% if (app.request.pathinfo|split('/')[1] == 'tramite' or app.request.attributes.get('_route') starts with 'app_institucion_extranjera_') %}
         <link rel="stylesheet" href="{{ asset('assets/css/tramites-internacionales.css') }}?v=20261204">
     {% endif %}
-{% if app.request.pathinfo starts with '/administracion/' %}
+{% if app.request.pathinfo|split('/')[1] in ['administracion', 'evaluacion'] %}
     <link rel="stylesheet" href="{{ asset('assets/css/administracion.css') }}?v=20261205">
 {% endif %}
+{% if app.request.pathinfo|split('/')[1] == 'evaluacion' %}
+<link rel="stylesheet" href="{{ asset('assets/css/evaluacion.css') }}?v=20261205">
+{% endif %}
 </head>
-<body class="{% if app.request.pathinfo starts with '/administracion/' %}module-administracion {% endif %}{% if (app.request.pathinfo|split('/')[1] == 'tramite' or app.request.attributes.get('_route') starts with 'app_institucion_extranjera_') %}module-tramites {% endif %}{% if app.request.pathinfo|split('/')[1] in ['internacionalizacion', 'tramite', 'convenio', 'economia'] %}module-internacionalizacion pregrado-workspace {% endif %}hold-transition layout-fixed layout-navbar-fixed{% if app.request.pathinfo|split('/')[1] == 'pregrado' %}{% if app.request.get('_route') == 'app_pregrado_portada' %} pregrado-portada{% else %} module-pregrado pregrado-workspace{% endif %}{% endif %}{% if app.request.pathinfo|split('/')[1] == 'informatizacion' %} module-transformacion-digital pregrado-workspace{% endif %}{% if app.request.pathinfo|split('/')[1] == 'postgrado' %} module-posgrado pregrado-workspace{% endif %}{% if app.request.pathinfo|split('/')[1] == 'grado-cientifico' %} module-posgrado module-grado-cientifico pregrado-workspace{% endif %}">
+<body class="{% if app.request.pathinfo|split('/')[1] in ['administracion', 'evaluacion'] %}module-administracion {% if app.request.pathinfo|split('/')[1] == 'evaluacion' %}module-evaluacion {% endif %}{% endif %}{% if (app.request.pathinfo|split('/')[1] == 'tramite' or app.request.attributes.get('_route') starts with 'app_institucion_extranjera_') %}module-tramites {% endif %}{% if app.request.pathinfo|split('/')[1] in ['internacionalizacion', 'tramite', 'convenio', 'economia'] %}module-internacionalizacion pregrado-workspace {% endif %}hold-transition layout-fixed layout-navbar-fixed{% if app.request.pathinfo|split('/')[1] == 'pregrado' %}{% if app.request.get('_route') == 'app_pregrado_portada' %} pregrado-portada{% else %} module-pregrado pregrado-workspace{% endif %}{% endif %}{% if app.request.pathinfo|split('/')[1] == 'informatizacion' %} module-transformacion-digital pregrado-workspace{% endif %}{% if app.request.pathinfo|split('/')[1] == 'postgrado' %} module-posgrado pregrado-workspace{% endif %}{% if app.request.pathinfo|split('/')[1] == 'grado-cientifico' %} module-posgrado module-grado-cientifico pregrado-workspace{% endif %}">
 <div class="wrapper">
 
     <!-- Navbar -->
@@ -1870,10 +1873,13 @@ scratch. This page gets rid of all links and provides the needed markup only.
     <script src="{{ asset('assets/js/tramites-internacionales.js') }}?v=20261129"></script>
 {% endif %}
 
-{% if app.request.pathinfo starts with '/administracion/' %}
-    <script src="{{ asset('assets/js/administracion.js') }}?v=20261205"></script>
+{% if app.request.pathinfo|split('/')[1] in ['administracion', 'evaluacion'] %}
+    <script src="{{ asset('assets/js/administracion.js') }}?v=20261205-eval"></script>
 {% endif %}
 
+{% if app.request.pathinfo|split('/')[1] == 'evaluacion' %}
+<script src="{{ asset('assets/js/evaluacion.js') }}?v=20261205"></script>
+{% endif %}
 {% for message in app.flashes('success') %}
     {% if message|trim is not empty %}
     <script>

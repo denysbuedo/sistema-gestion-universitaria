@@ -32,9 +32,9 @@ class CategoriaAcreditacionPregradoRepository extends ServiceEntityRepository
 
     public function edit(CategoriaAcreditacionPregrado $entity, bool $flush = true): CategoriaAcreditacionPregrado
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

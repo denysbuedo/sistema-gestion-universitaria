@@ -32,9 +32,9 @@ class RolComisionRepository extends ServiceEntityRepository
 
     public function edit(RolComision $entity, bool $flush = true): RolComision
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

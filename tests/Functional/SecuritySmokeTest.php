@@ -248,6 +248,16 @@ class SecuritySmokeTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testBasicUserCannotOpenEvaluationWithoutItsPermissions(): void
+    {
+        $client = static::createClient();
+        $client->loginUser($this->getOrCreateBasicUser($client), 'main');
+        foreach (['/evaluacion/portada', '/evaluacion/solicitud/'] as $path) {
+            $client->request('GET', $path);
+            self::assertResponseStatusCodeSame(403);
+        }
+    }
+
     public function testBasicUserCannotAccessInternationalization(): void
     {
         $client = static::createClient();

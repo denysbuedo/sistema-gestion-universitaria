@@ -32,9 +32,9 @@ class ComisionRepository extends ServiceEntityRepository
 
     public function edit(Comision $entity, bool $flush = true): Comision
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

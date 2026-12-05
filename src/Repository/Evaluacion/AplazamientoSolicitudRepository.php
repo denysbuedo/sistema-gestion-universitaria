@@ -32,9 +32,9 @@ class AplazamientoSolicitudRepository extends ServiceEntityRepository
 
     public function edit(AplazamientoSolicitud $entity, bool $flush = true): AplazamientoSolicitud
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;

@@ -32,9 +32,9 @@ class EstadoAplazamientoRepository extends ServiceEntityRepository
 
     public function edit(EstadoAplazamiento $entity, bool $flush = true): EstadoAplazamiento
     {
-        $this->_em->persist($entity);
+        $this->getEntityManager()->persist($entity);
         if ($flush) {
-            $this->_em->flush();
+            $this->getEntityManager()->flush();
         }
 
         return $entity;
