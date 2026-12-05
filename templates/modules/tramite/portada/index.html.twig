@@ -223,7 +223,7 @@
     <!-- Header -->
     <div class="d-flex align-items-center justify-content-between flex-wrap mb-4" style="gap:10px;">
         <div>
-            <h4 style="color:var(--text-main);font-weight:500;margin:0;font-size:20px;">Resumen de Misiones</h4>
+            <h1 style="color:var(--text-main);font-weight:500;margin:0;font-size:20px;">Resumen de Misiones</h1>
             <p style="color:var(--text-muted);font-size:13px;margin:3px 0 0;">Fichas de salida, documentos y tramitación de pasaportes</p>
         </div>
         <div class="d-flex" style="gap:8px;">
@@ -357,13 +357,12 @@
 {% endblock %}
 
 {% block javascripts %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    Chart.defaults.font.family = "'Inter', 'Segoe UI', 'Roboto', sans-serif";
+    Chart.defaults.font.family = window.SguDashboardTheme.font;
     Chart.defaults.font.size   = 12;
 
-    const PALETTE = ['#134679','#3b82f6','#f59e0b','#10b981','#8b5cf6','#ec4899','#64748b'];
+    const PALETTE = window.SguDashboardTheme.palette;
 
     // ── Línea de tendencia ──
     const trendCtx    = document.getElementById('trendChart').getContext('2d');

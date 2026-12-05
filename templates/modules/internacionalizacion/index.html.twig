@@ -31,9 +31,9 @@
     <div class="international-grid">
         {% for indicator in indicators %}
         <article class="international-area international-indicator">
-            <div class="d-flex align-items-center justify-content-between mb-3"><span class="text-muted">{{ indicator.group }}</span><i class="fas fa-{{ indicator.icon }} text-muted" aria-hidden="true"></i></div>
-            <strong class="international-value">{{ indicator.value|number_format(0, ',', '.') }}</strong>
-            <h2>{{ indicator.title }}</h2>
+            <i class="fas fa-{{ indicator.icon }}" aria-hidden="true"></i>
+            <div><strong class="international-value">{{ indicator.value|number_format(0, ',', '.') }}</strong>
+            <h2>{{ indicator.title }}</h2><small>{{ indicator.group }}</small></div>
         </article>
         {% endfor %}
     </div>

@@ -1,0 +1,142 @@
+/* Shared presentation for process dashboards only. Business screens keep their own layout. */
+.sgu-process-dashboard, .sgu-dashboard-home {
+    --dashboard-blue: #134679;
+    --dashboard-ink: #21364b;
+    --dashboard-muted: #647586;
+    --dashboard-border: #dfe6ed;
+    --dashboard-soft: #f1f5f9;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+    color: var(--dashboard-ink);
+}
+.sgu-process-dashboard .content-wrapper { background: #f5f7fa; }
+.sgu-process-dashboard :is(.pg-page,.rrhh-wrap,.pg-wrap,.td-dashboard,.international-home,.admin-home,.dashboard-container,.pm-main,.dashboard-overview) {
+    max-width: 1500px; margin-left: auto; margin-right: auto; padding: 20px; min-width: 0; min-height: 0;
+}
+.sgu-process-dashboard :is(.content-header,.pg-header,.td-header,.international-heading,.admin-home-heading,.dashboard-heading) {
+    background: transparent; border: 0; box-shadow: none; padding-top: 0; padding-bottom: 0; margin-bottom: 20px;
+}
+.sgu-process-dashboard .content-header { padding: 20px 20px 0; max-width: 1500px; margin: 0 auto; }
+.sgu-process-dashboard .content-header .container-fluid { padding: 0; }
+.sgu-process-dashboard .pg-content { padding: 0; }
+.sgu-process-dashboard :is(.pg-header,.rrhh-header):empty { display: none; }
+.sgu-process-dashboard :is(.content-header,.pg-header,.td-header,.international-heading,.admin-home-heading,.dashboard-heading) h1,
+.sgu-process-dashboard .pm-main > div:first-child h1 {
+    font-family: "Segoe UI", Arial, sans-serif !important; font-size: 26px !important; line-height: 1.25 !important;
+    font-weight: 500 !important; letter-spacing: -.35px !important; text-transform: none; color: var(--dashboard-blue) !important; margin: 0 0 6px;
+}
+.sgu-process-dashboard :is(.content-header,.pg-header,.td-header,.international-heading,.admin-home-heading,.dashboard-heading) p {
+    font-size: 14px !important; line-height: 1.5; color: var(--dashboard-muted) !important; margin: 0;
+}
+.sgu-process-dashboard :is(.pg-eyebrow,.td-eyebrow) { display: none; }
+.sgu-process-dashboard :is(.pg-metrics,.td-kpis,.admin-indicators,.international-grid,.pm-kpi-grid) {
+    display: grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); gap: 16px; margin-bottom: 20px;
+}
+.sgu-process-dashboard :is(.pg-metric,.kpi-card,.stat-card,.td-kpi,.international-indicator,.admin-indicator,.kpi-card-new,.pm-kpi-card) {
+    position: relative; box-sizing: border-box; background: #fff !important; border: 1px solid var(--dashboard-border) !important;
+    border-radius: 8px !important; box-shadow: none !important; transform: none !important;
+    padding: 18px !important; min-height: 100px; margin-bottom: 0; overflow: hidden;
+}
+.sgu-process-dashboard :is(.pg-metric,.kpi-card,.stat-card,.admin-indicator) { display: flex; align-items: center; gap: 14px; }
+.sgu-process-dashboard :is(.pg-metric,.kpi-card,.stat-card,.td-kpi,.international-indicator,.admin-indicator,.kpi-card-new,.pm-kpi-card)::before,
+.sgu-process-dashboard :is(.pg-metric,.kpi-card,.stat-card,.td-kpi,.international-indicator,.admin-indicator,.kpi-card-new,.pm-kpi-card)::after,
+.sgu-process-dashboard .pm-kpi-bg { display: none !important; }
+.sgu-process-dashboard :is(.pg-metric-icon,.kpi-icon,.stat-icon,.stat-card-icon,.td-kpi__icon,.admin-indicator-icon,.kci,.pm-kpi-icon) {
+    display: inline-flex; align-items: center; justify-content: center; flex: 0 0 42px; width: 42px; height: 42px;
+    font-size: 20px !important; color: var(--dashboard-blue) !important; background: var(--dashboard-soft) !important;
+    border: 0 !important; border-radius: 8px !important; box-shadow: none !important; margin: 0 !important;
+}
+.sgu-process-dashboard :is(.pg-metric-value,.kpi-value,.kpi-value-pct,.stat-value,.stat-card-value,.td-kpi__value,.international-value,.admin-indicator-value,.kc-val,.pm-kpi-value) {
+    display: block; font-family: "Segoe UI", Arial, sans-serif !important; font-size: 32px !important; font-weight: 500 !important;
+    line-height: 1.15 !important; color: var(--dashboard-blue) !important; letter-spacing: -.6px !important; font-variant-numeric: tabular-nums; margin: 0 0 5px !important;
+}
+.sgu-process-dashboard :is(.pg-metric-label,.kpi-label,.stat-label,.stat-card-label,.td-kpi__label,.admin-indicator-label,.kc-lbl,.pm-kpi-label,.international-indicator h2) {
+    display: block; font-size: 13px !important; font-weight: 400 !important; line-height: 1.4 !important;
+    color: var(--dashboard-muted) !important; text-transform: none !important; letter-spacing: 0 !important;
+    white-space: normal !important; overflow: visible !important; text-overflow: clip !important; margin: 0 !important;
+}
+.sgu-process-dashboard :is(.kpi-body,.stat-body,.stat-card-body) { display: flex; flex-direction: column; min-width: 0; }
+.sgu-process-dashboard :is(.kpi-body,.stat-body,.stat-card-body) > :is(.kpi-value,.kpi-value-pct,.stat-value,.stat-card-value) { order: -1; }
+/* Older vertical indicators use the same icon / value / label layout. */
+.sgu-process-dashboard :is(.td-kpi,.kpi-card-new) { display: grid; grid-template-columns: 42px minmax(0,1fr); column-gap: 14px; align-content: center; text-align: left; }
+.sgu-process-dashboard :is(.td-kpi__icon,.kpi-card-new .kci) { grid-column: 1; grid-row: 1 / 3; align-self: center; }
+.sgu-process-dashboard :is(.td-kpi__value,.td-kpi__label,.kpi-card-new .kc-val,.kpi-card-new .kc-lbl) { grid-column: 2; }
+.sgu-process-dashboard :is(.kpi-sub,.td-scope,.rrhh-scope,.admin-indicator-note) { font-size: 12px; color: var(--dashboard-muted); }
+.sgu-process-dashboard :is(.pg-panel,.cc,.td-panel,.international-chart,.chart-container,.pm-chart-card,.dashboard-panel,.admin-chart-grid > .card) {
+    min-width: 0; background: #fff !important; border: 1px solid var(--dashboard-border) !important; border-radius: 8px !important;
+    box-shadow: none !important; transform: none !important; overflow: hidden;
+}
+.sgu-process-dashboard :is(.pg-panel-header,.cc-head,.td-panel__head,.admin-chart-grid .card-header) {
+    min-height: 60px; padding: 16px 20px; background: #fff !important; border-bottom: 1px solid var(--dashboard-border); box-shadow: none;
+}
+.sgu-process-dashboard :is(.pg-panel-title,.cc-title,.td-panel__title,.international-chart h2,.card-title-modern,.pm-chart-title,.admin-chart-grid .card-title) {
+    font-family: "Segoe UI", Arial, sans-serif !important; font-size: 16px !important; font-weight: 500 !important;
+    line-height: 1.4 !important; letter-spacing: 0 !important; color: var(--dashboard-ink) !important; text-transform: none !important;
+}
+.sgu-process-dashboard :is(.cc-head-dot,.pm-chart-title i,.pg-panel-icon,.td-panel__head i) { color: var(--dashboard-blue) !important; }
+.sgu-process-dashboard :is(.pg-panel-note,.td-panel__meta,.cc-badge,.international-chart p) { font-size: 12px !important; font-weight: 400 !important; color: var(--dashboard-muted) !important; }
+.sgu-process-dashboard :is(.cc-body,.td-panel__body,.admin-chart-grid .card-body) { padding: 20px; }
+.sgu-process-dashboard :is(.pg-grid,.international-charts,.admin-chart-grid) { gap: 20px; }
+.sgu-process-dashboard .td-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.sgu-process-dashboard .td-grid > .td-panel { grid-column: auto; }
+.sgu-process-dashboard :is(.ae3-pill,.pg-accreditation-item) { border-radius: 8px; box-shadow: none !important; border-color: var(--dashboard-border); }
+.sgu-process-dashboard :is(.ae3-pill-value,.pg-accreditation-value) { font-size: 24px !important; font-weight: 500 !important; color: var(--dashboard-blue) !important; }
+.sgu-process-dashboard :is(.shadow,.shadow-sm,.shadow-lg) { box-shadow: none !important; }
+.sgu-process-dashboard :is(.btn,.pm-btn) { border-radius: 6px; font-weight: 400; box-shadow: none !important; }
+.sgu-process-dashboard .dashboard-empty { padding: 30px; text-align: center; color: var(--dashboard-muted); }
+.sgu-process-dashboard .dashboard-empty > i { font-size: 28px; color: var(--dashboard-blue); margin-bottom: 16px; }
+.sgu-dashboard-home :is(.intro h1,.process-card__name,.tool-card__name) { font-family: "Segoe UI", Arial, sans-serif; font-weight: 500; }
+.sgu-dashboard-home .intro h1 { font-size: 26px; }
+.sgu-dashboard-home :is(.process-card,.tool-card,.profile-card) { box-shadow: none !important; border-radius: 8px; }
+@media(max-width:767px) {
+    .sgu-process-dashboard :is(.pg-page,.rrhh-wrap,.pg-wrap,.td-dashboard,.international-home,.admin-home,.dashboard-container,.pm-main,.dashboard-overview) { padding: 16px; }
+    .sgu-process-dashboard :is(.pg-grid,.international-charts,.admin-chart-grid,.td-grid) { grid-template-columns: minmax(0,1fr); }
+    .sgu-process-dashboard :is(.pg-panel-wide,.international-chart:last-child:nth-child(odd)) { grid-column: auto; }
+    .sgu-process-dashboard :is(.pg-metrics,.td-kpis,.admin-indicators,.international-grid,.pm-kpi-grid) { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+    .sgu-process-dashboard :is(.pg-metric,.kpi-card,.stat-card,.td-kpi,.international-indicator,.admin-indicator,.kpi-card-new,.pm-kpi-card) { padding: 14px !important; }
+    .sgu-process-dashboard :is(.pg-metric-value,.kpi-value,.kpi-value-pct,.stat-value,.stat-card-value,.td-kpi__value,.international-value,.admin-indicator-value,.kc-val,.pm-kpi-value) { font-size: 28px !important; }
+}
+@media(max-width:420px) {
+    .sgu-process-dashboard :is(.pg-metrics,.td-kpis,.admin-indicators,.international-grid,.pm-kpi-grid) { grid-template-columns: minmax(0,1fr); }
+}
+
+.sgu-process-dashboard .content { padding: 0 !important; }
+.sgu-process-dashboard .admin-indicator > i,
+.sgu-process-dashboard .international-indicator > i {
+    display: inline-flex; flex: 0 0 42px; width: 42px; height: 42px; align-items: center; justify-content: center;
+    background: var(--dashboard-soft) !important; border-radius: 8px; color: var(--dashboard-blue) !important; font-size: 20px !important;
+}
+.sgu-process-dashboard .international-indicator { display: flex; align-items: center; gap: 14px; }
+.sgu-process-dashboard .international-indicator small { display: block; margin-top: 5px; color: var(--dashboard-muted); font-size: 12px; }
+.sgu-process-dashboard .td-grid > .td-panel:last-child:nth-child(odd) { grid-column: 1/-1; }
+.sgu-process-dashboard .pm-kpi-card { display: grid; grid-template-columns: 42px minmax(0,1fr); column-gap: 14px; align-content: center; }
+.sgu-process-dashboard .pm-kpi-head { grid-column: 1; grid-row: 1/3; margin: 0; }
+.sgu-process-dashboard .pm-kpi-badge { display: none; }
+.sgu-process-dashboard :is(.pm-kpi-value,.pm-kpi-label) { grid-column: 2; }
+.sgu-process-dashboard :is(.td-section,.section-label,.rrhh-section-title,.pm-section-label) { font-size: 13px; font-weight: 500; color: var(--dashboard-muted); letter-spacing: 0; text-transform: none; }
+.sgu-process-dashboard .pm-main > div:first-child p { font-size: 14px !important; color: var(--dashboard-muted) !important; }
+
+.sgu-process-dashboard .pg-header { padding-left: 0; padding-right: 0; }
+.sgu-process-dashboard .pg-panel { padding: 20px; }
+.sgu-process-dashboard .pg-panel-header { padding: 0 0 16px; }
+.sgu-process-dashboard .pg-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.sgu-process-dashboard .td-kpis { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.sgu-process-dashboard .chart-container :is(h5 i,.card-title-modern i) { color: var(--dashboard-blue) !important; }
+.sgu-process-dashboard :is(#docenteLegend,#chartLegend) { font-size: 12px; }
+.sgu-process-dashboard :is(#docenteLegend,#chartLegend) .font-weight-bold { font-weight: 400 !important; }
+.sgu-process-dashboard .chart-container .badge { background: var(--dashboard-soft) !important; color: var(--dashboard-blue) !important; border: 1px solid var(--dashboard-border); font-weight: 400; }
+.sgu-process-dashboard .avatar-circle { background: var(--dashboard-soft) !important; color: var(--dashboard-blue) !important; }
+@media(max-width:1100px) {
+    .sgu-process-dashboard :is(.pg-metrics,.td-kpis) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:420px) {
+    .sgu-process-dashboard :is(.pg-metrics,.td-kpis) { grid-template-columns: minmax(0,1fr); }
+}
+/* SVG and HTML chart labels must inherit the same font, including formatter markup. */
+.sgu-process-dashboard .highcharts-container :is(text,span) { font-family: "Segoe UI", Arial, sans-serif !important; }
+.sgu-process-dashboard .highcharts-data-label :is(text,span,tspan) { font-weight: 400 !important; }
+.sgu-process-dashboard :is(.cc-head-dot,.dist-fill) { background: var(--dashboard-blue) !important; }
+.sgu-process-dashboard :is(.dist-label,.dist-count,.dist-value) { font-size: 13px; font-weight: 400; }
+.sgu-process-dashboard :is(.content-header h1,.pg-header h1,.td-header h1,.admin-home-heading h1) > i,
+.sgu-process-dashboard .international-heading > .international-icon { display: none; }
+.sgu-process-dashboard .international-area { box-shadow: none !important; border-radius: 8px; }

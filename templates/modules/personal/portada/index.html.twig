@@ -188,7 +188,7 @@
 
 <div class="content-header">
     <div class="container-fluid">
-        <h4 style="color:#1a2e44;font-weight:700;margin:0">Panel de Recursos Humanos</h4>
+        <h1 style="color:#1a2e44;font-weight:700;margin:0">Personal</h1>
         <p style="color:#94a3b8;font-size:13px;margin:4px 0 0">Personas, grados académicos y categorías docentes</p>
     </div>
 </div>
@@ -341,10 +341,9 @@
 {% endblock %}
 
 {% block javascripts %}
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            Chart.defaults.font.family = "'Inter', 'Segoe UI', 'Roboto', sans-serif";
+            Chart.defaults.font.family = window.SguDashboardTheme.font;
             Chart.defaults.color = '#64748b';
             
             // 1. Gráfico de Grados Académicos (Bar)
@@ -393,9 +392,7 @@
             const docenteCtx = document.getElementById('docenteChart').getContext('2d');
             const docenteDataRaw = {{ docente_dist|raw }};
             
-            const vibrantColors = [
-                '#3b82f6', '#a855f7', '#10b981', '#f43f5e', '#f59e0b', '#06b6d4', '#6366f1'
-            ];
+            const vibrantColors = window.SguDashboardTheme.palette;
 
             new Chart(docenteCtx, {
                 type: 'doughnut',
