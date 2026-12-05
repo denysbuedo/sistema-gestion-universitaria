@@ -13,4 +13,10 @@
 .module-evaluacion .admin-list-filters>div {min-width:190px;}
 .module-evaluacion .form-group:has(select[multiple]) {flex:0 0 100%;max-width:100%;}
 .module-evaluacion .admin-chart.admin-empty {height:150px;display:flex;align-items:center;justify-content:center;}
+.module-evaluacion .eval-indicator-total {font-size:.95rem;font-weight:400;color:#64748b;}
+.module-evaluacion .eval-accreditation-grid .admin-chart:not(.admin-empty) {height:260px;}
+.module-evaluacion .eval-process-panel {background:#fff;border:1px solid #e2e8f0;border-radius:8px;margin:0 0 20px;}
+.module-evaluacion .eval-process-panel>summary {padding:18px 22px;color:#134679;font-size:1rem;font-weight:500;cursor:pointer;}
+.module-evaluacion .eval-process-panel>summary span {font-size:.85rem;font-weight:400;color:#64748b;display:inline-block;margin-left:16px;}
+.module-evaluacion .eval-process-content {padding:20px;}
 @media(max-width:600px){.module-evaluacion .eval-detail-grid{grid-template-columns:1fr;}.module-evaluacion .card-body>.row>.col-6{flex:0 0 100%;max-width:100%;}.module-evaluacion .admin-list-filters>div{min-width:0;flex:0 0 100%;max-width:100%;}}
