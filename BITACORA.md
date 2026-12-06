@@ -924,3 +924,25 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
   recibir clave pública y comprobar el vínculo firmado a método/ruta/cuerpo exigido
   por A2; su validador local actual aún no exige esos campos. Custodia de clave,
   migración y aceptación real pendientes de una ventana autorizada. Sin despliegue.
+
+
+## 2026-12-06 — Entrega pública del primer cliente de incorporación SGU
+
+- Referencia ENT-S1-CLIENTE-SGU-DEV-20261206-01, registrada en S1 del TODO común.
+  Ambiente dev; emisor/sub sgu-incorporacion-dev; kid
+  sgu-incorporacion-dev-20261206-01; audiencia mes-incorporation-api.
+- Nueva clave RSA-3072. Par firmado/verificado en memoria; archivo público
+  reimportado y huellas PEM/SPKI cotejadas. Privada en almacén local SGU fuera de
+  Git/expediente, ACL custodio Windows/SYSTEM; sin leer/copiar una privada existente.
+  Referencia de custodia CUST-SGU-INCORPORACION-DEV-20261206-01.
+- Interoperabilidad verificó la ficha pública. No se identificó hilo/acuse de
+  Registro. El usuario indicó que él realizará la entrega: mensaje completo con
+  ficha, pública y solicitud documental sgu/persona copiado y verificado en el
+  portapapeles, sin material privado. R3 permanece pendiente de acuse de Registro.
+- P1 ya verifica sub/nbf/método/ruta/huella en código local. Sin cambios de ese repo.
+- Estado local verificado: INTEROP_INCORPORATION_ENABLED=0 efectivo/predeterminado.
+  Sin cambios de entorno, políticas, migraciones, acceso remoto ni activación.
+- Entregas: S1-cliente-SGU-dev-20261206.md, S1-sgu-dev-20261206-01.public.pem,
+  S1-sgu-dev-20261206-01.client.json y S1-mensaje-entrega-Registro-20261206.txt,
+  todos en Proyecto-Incorporacion-Institucional. Salva documental local verificada
+  bajo referencia BKP-S1-CLIENTE-DEV-20261206-01, sin claves privadas.

@@ -177,3 +177,26 @@ Las pruebas de persistencia comprueban `gestion_universitaria_test`, crean la ta
 y sus datos sintéticos dentro de una transacción y revierten todos los cambios. Las
 claves efímeras de pruebas se eliminan. No hay nuevas pruebas de piloto, llamadas a
 Keycloak/LDAP/FUC/Registro/Plataforma ni envío de correo. Contenedor, YAML y Twig válidos.
+
+
+## Actualización · Primer cliente de desarrollo (6 de diciembre de 2026)
+
+Entrega pública: **ENT-S1-CLIENTE-SGU-DEV-20261206-01** en el expediente compartido,
+archivo `S1-cliente-SGU-dev-20261206.md`, acompañado del PEM y JSON públicos.
+Aplicación `sgu`, ambiente `dev`, emisor/sujeto `sgu-incorporacion-dev`,
+`kid=sgu-incorporacion-dev-20261206-01`, audiencia `mes-incorporation-api`.
+Clave nueva RSA-3072 bajo custodia local de SGU fuera de Git y del expediente,
+con ACL restringida al custodio y SYSTEM. Solo se entregó la parte pública.
+No hay instalación en PHP-FPM, configuración de políticas ni activación.
+
+La huella SHA-256 de SPKI/DER es
+`a6a25443dc2eb343838ea7fe2eb172096334c23e6575fbcabe02bc58607be313`.
+Se verificó el par en memoria y se reimportó/cotejó el archivo público sin leer un
+archivo privado. El usuario realizará la entrega manual a Registro; se preparó y
+verificó el mensaje público completo en su portapapeles. El acuse de `sgu/persona`
+y su procedencia sigue pendiente en R3; esto no equivale a una fuente autorizada.
+
+La observación previa sobre P1 queda resuelta en código local: el TODO actualizado
+de Interoperabilidad y `incorporation_auth.py` ahora exigen y verifican `sub`, `nbf`,
+`http_method`, `http_path` y `body_sha256`. No se afirma que esté desplegado ni se
+realizaron pruebas institucionales. Se mantiene `INTEROP_INCORPORATION_ENABLED=0`.
