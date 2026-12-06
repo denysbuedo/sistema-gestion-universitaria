@@ -99,6 +99,9 @@
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-right shadow-sm" aria-labelledby="actions-{{ item.id }}" style="min-width:220px;border-radius:0.5rem;padding:6px 0;">
                                     <h6 class="dropdown-header" style="font-size:0.65rem;font-weight:700;color:#adb5bd;text-transform:uppercase;letter-spacing:0.5px;">Acciones</h6>
+                                    {% if incorporation_enabled|default(false) %}
+                                        <a class="dropdown-item" href="{{ path('app_persona_incorporacion', {id:item.id}) }}"><i class="fas fa-user-plus fa-fw mr-2"></i>Incorporar persona</a>
+                                    {% endif %}
                                     <button class="dropdown-item modalDetailAction"
                                             data-url="{{ path('app_persona_detail', {'id': item.id}) }}"
                                             data-title="Detalles de la persona">

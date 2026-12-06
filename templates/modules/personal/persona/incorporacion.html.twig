@@ -1,0 +1,42 @@
+{% extends 'baseAdmin.html.twig' %}
+{% block title %}Incorporar persona{% endblock %}
+{% block body %}
+<section class="py-3" style="max-width:1100px;margin:auto;">
+    <header class="d-flex align-items-start justify-content-between flex-wrap mb-4" style="gap:16px;">
+        <div><h1 style="font-size:26px;font-weight:500;color:#134679;">Incorporar persona</h1><p class="text-muted mb-0">Registro institucional y seguimiento de la solicitud.</p></div>
+        <a class="btn btn-outline-secondary" href="{{ path('app_persona_index') }}"><i class="fas fa-arrow-left mr-2"></i>Volver al directorio</a>
+    </header>
+    <div class="card" style="box-shadow:none;border:1px solid #dfe6ed;border-radius:8px;">
+        <div class="card-body">
+            <h2 style="font-size:18px;font-weight:500;">{{ persona.primerNombre }} {{ persona.segundoNombre }} {{ persona.primerApellido }} {{ persona.segundoApellido }}</h2>
+            <p class="text-muted">Se comunica la referencia de SGU, el nombre y la procedencia acreditada. No se envían el carné de identidad, contraseñas ni roles.</p>
+            {% if form %}
+                {{ form_start(form) }}
+                {{ form_row(form.requiresAccount) }}
+                {{ form_row(form.confirmEvidence) }}
+                <button class="btn btn-primary mt-3" type="submit"><i class="fas fa-user-plus mr-2"></i>Incorporar persona</button>
+                {{ form_end(form) }}
+            {% else %}
+                {% set states = {'PENDING_PERSON':'Resolviendo la persona','PERSON_REVIEW':'Revisión de Registro de Personas','PENDING_ACCOUNT':'Resolviendo la cuenta institucional','ACCOUNT_REVIEW':'Revisión de Identidad','PENDING_ACTIVATION':'Activación pendiente','COMPLETED':'Incorporación completada','RETRYABLE':'Pendiente de recuperación por Plataforma','REJECTED':'Solicitud rechazada','FAILED':'Requiere intervención'} %}
+                <dl class="row mb-3">
+                    <dt class="col-sm-4">Estado</dt><dd class="col-sm-8">{{ states[incorporacion.status]|default('Envío pendiente de confirmar') }}</dd>
+                    <dt class="col-sm-4">Referencia de solicitud</dt><dd class="col-sm-8 text-break">{{ incorporacion.request_id|default('Aún no disponible') }}</dd>
+                    <dt class="col-sm-4">Identificador de persona</dt><dd class="col-sm-8 text-break">{{ incorporacion.person_id|default('Pendiente de resolución') }}</dd>
+                    <dt class="col-sm-4">Acceso institucional solicitado</dt><dd class="col-sm-8">{{ incorporacion.payload.requires_account ? 'Sí' : 'No' }}</dd>
+                    {% if incorporacion.action %}<dt class="col-sm-4">Indicación institucional</dt><dd class="col-sm-8">{{ incorporacion.action }}</dd>{% endif %}
+                </dl>
+                {% if incorporacion.last_error %}<p class="text-muted">La última operación no pudo confirmarse. Referencia: {{ incorporacion.last_error }}. La solicitud y su clave se conservan; no cree otra solicitud.</p>{% endif %}
+                <div class="d-flex flex-wrap" style="gap:12px;">
+                {% if incorporacion.request_id %}
+                    <form method="post" action="{{ path('app_persona_incorporacion_operacion', {id:persona.id,operation:'estado'}) }}"><input type="hidden" name="_token" value="{{ csrf_token('incorporacion_' ~ persona.id ~ '_estado') }}"><button class="btn btn-primary" type="submit"><i class="fas fa-sync-alt mr-2"></i>Consultar estado</button></form>
+                {% endif %}
+                {% if incorporacion.status not in ['COMPLETED','REJECTED','FAILED'] %}
+                    <form method="post" action="{{ path('app_persona_incorporacion_operacion', {id:persona.id,operation:'reintentar'}) }}"><input type="hidden" name="_token" value="{{ csrf_token('incorporacion_' ~ persona.id ~ '_reintentar') }}"><button class="btn btn-outline-secondary" type="submit">Reintentar el mismo envío</button></form>
+                {% endif %}
+                </div>
+                {% if incorporacion.status == 'COMPLETED' %}<p class="mt-3 mb-0">El registro institucional está resuelto. La membresía, el rol y los permisos de SGU siguen bajo administración local; esta operación no los concede.</p>{% endif %}
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

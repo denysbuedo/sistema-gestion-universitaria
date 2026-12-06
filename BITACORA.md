@@ -898,3 +898,29 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
   `/var/backups/akademos/20261205-dashboard-alignment-9ebc5b1`.
 - Reversión: current a `20261205-dashboards-06941f3` y recargar PHP-FPM.
   Sin cambios de datos, permisos ni esquema.
+
+## 2026-12-06 — S1 · Incorporación institucional preparada, sin activar
+
+- Implementadas «Incorporar persona» y consulta manual de estado según A1/A2.
+  Permiso local ROLE_ADMIN o ROLE_GEST_PERSON; este último limitado a su entidad.
+- Cliente backend RS256 por petición (TTL 60 s, jti nuevo, método/ruta/huella de
+  cuerpo), TLS obligatorio, sin redirecciones ni reintento automático. Cliente
+  HTTP dedicado fuera del profiler. No reutiliza credenciales OIDC/Notificaciones.
+- Persistencia anterior a la red: UUID de origen, idempotencia, evidencia, contenido
+  y actor originales; reintentos conservan clave y cuerpo. Se guarda person_id en
+  cuanto se resuelve; se rechazan sustituciones, regresiones y vínculos duplicados.
+- SGU conserva su membresía/roles y el vínculo OIDC controlado. Sin altas de usuario,
+  permisos automáticos, cambios LDAP ni vinculación por correo/nombre.
+- Migración Version20261206090000 preparada. No aplicada a desarrollo/producción;
+  solo se ejercita transaccionalmente con reversión en gestion_universitaria_test.
+  INTEROP_INCORPORATION_ENABLED=0 por defecto; rutas 404 y opción oculta antes de
+  consultar el esquema nuevo. No se cambió configuración local protegida ni remota.
+- 39 pruebas locales aprobadas, 184 aserciones: firma, idempotencia, timeout,
+  respuesta incoherente, persistencia, consulta, CSRF, permisos y continuidad de
+  login/JWT/edición de persona y Notificaciones. Contenedor, YAML, Twig y PHP válidos.
+- Entrega/configuración: docs/incorporacion-institucional-sgu.md y S1-entrega-SGU.md
+  en Proyecto-Incorporacion-Institucional. Actualizada solo la fila S1 del TODO.
+- Antes de activar: Plataforma debe acordar/provisionar URL, issuer, kid y fuente,
+  recibir clave pública y comprobar el vínculo firmado a método/ruta/cuerpo exigido
+  por A2; su validador local actual aún no exige esos campos. Custodia de clave,
+  migración y aceptación real pendientes de una ventana autorizada. Sin despliegue.

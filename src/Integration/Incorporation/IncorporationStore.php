@@ -1,0 +1,122 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Integration\Incorporation;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+
+final class IncorporationStore
+{
+    private const TABLE = 'personal.tbd_incorporacion_institucional';
+
+    public function __construct(private readonly Connection $db) {}
+
+    public function find(int $personaId): ?array
+    {
+        $row = $this->db->fetchAssociative('SELECT * FROM '.self::TABLE.' WHERE persona_id = ?', [$personaId]);
+        if (!$row) return null;
+        $row['payload'] = json_decode($row['payload'], true, 32, JSON_THROW_ON_ERROR);
+        return $row;
+    }
+
+    public function prepare(int $personaId, int $actorId, string $displayName, bool $requiresAccount): array
+    {
+        // Serialize double clicks/parallel tabs on the existing person, before any network I/O.
+        return $this->db->transactional(function () use ($personaId, $actorId, $displayName, $requiresAccount): array {
+            if (!$this->db->fetchOne('SELECT id FROM personal.tbd_persona WHERE id = ? FOR UPDATE', [$personaId])) {
+                throw new IncorporationException('LOCAL_PERSON_NOT_FOUND');
+            }
+            if ($existing = $this->find($personaId)) {
+                if ($existing['payload']['requires_account'] !== $requiresAccount) {
+                    throw new IncorporationException('INTENT_ALREADY_EXISTS');
+                }
+                return $existing;
+            }
+            $reference = IncorporationJson::uuid();
+            $evidence = IncorporationJson::uuid();
+            $now = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.uP');
+            $payload = [
+                'source' => ['system' => 'sgu', 'entity' => 'persona', 'external_id' => $reference],
+                'display_name' => $displayName,
+                'provenance' => ['system' => 'sgu', 'evidence_ref' => $evidence, 'observed_at' => $now],
+                'purpose' => 'institutional_incorporation', 'requires_account' => $requiresAccount,
+            ];
+            $this->db->insert(self::TABLE, [
+                'persona_id' => $personaId, 'source_ref' => $reference,
+                'idempotency_key' => IncorporationJson::uuid(), 'evidence_ref' => $evidence,
+                'payload' => IncorporationJson::encode($payload), 'created_by' => $actorId,
+                'created_at' => $now, 'correlation_id' => IncorporationJson::uuid(),
+                'history' => json_encode([['at' => $now, 'actor' => $actorId, 'event' => 'PREPARED']], JSON_THROW_ON_ERROR),
+            ]);
+            return $this->find($personaId);
+        });
+    }
+
+    public function attempt(int $personaId, int $actorId, string $operation): void
+    {
+        $this->db->transactional(function () use ($personaId, $actorId, $operation): void {
+            $this->db->fetchOne('SELECT persona_id FROM '.self::TABLE.' WHERE persona_id=? FOR UPDATE', [$personaId]);
+            $row = $this->find($personaId);
+            if (!$row) throw new IncorporationException('LOCAL_REQUEST_NOT_FOUND');
+            $this->db->executeStatement('UPDATE '.self::TABLE.' SET attempt_count=attempt_count+1, last_attempt_at=CURRENT_TIMESTAMP, history=? WHERE persona_id=?', [
+                $this->history($row, $actorId, 'ATTEMPT', ['operation' => $operation]), $personaId,
+            ]);
+        });
+    }
+
+    public function error(int $personaId, int $actorId, string $reason): void
+    {
+        $this->db->transactional(function () use ($personaId, $actorId, $reason): void {
+            $this->db->fetchOne('SELECT persona_id FROM '.self::TABLE.' WHERE persona_id=? FOR UPDATE', [$personaId]);
+            $row = $this->find($personaId);
+            if (!$row) return;
+            $this->db->update(self::TABLE, [
+                'last_error' => $reason,
+                'history' => $this->history($row, $actorId, 'ERROR', ['reason' => $reason]),
+            ], ['persona_id' => $personaId]);
+        });
+    }
+
+    public function apply(int $personaId, int $actorId, array $result): array
+    {
+        try {
+            return $this->db->transactional(function () use ($personaId, $actorId, $result): array {
+                $this->db->fetchOne('SELECT persona_id FROM '.self::TABLE.' WHERE persona_id=? FOR UPDATE', [$personaId]);
+                $row = $this->find($personaId);
+                if (!$row) throw new IncorporationException('LOCAL_REQUEST_NOT_FOUND');
+                if (($row['request_id'] && $row['request_id'] !== $result['requestId'])
+                    || ($row['person_id'] && isset($result['person_id']) && $row['person_id'] !== $result['person_id'])) {
+                    throw new IncorporationException('RESULT_CONFLICT');
+                }
+                // A delayed parallel poll must not roll back a newer result or a resolved person_id.
+                if ($row['remote_updated_at'] && new \DateTimeImmutable($row['remote_updated_at']) > new \DateTimeImmutable($result['updatedAt'])) return $row;
+                if (in_array($row['status'], ['COMPLETED', 'REJECTED', 'FAILED'], true) && $row['status'] !== $result['status']) {
+                    throw new IncorporationException('RESULT_CONFLICT');
+                }
+                $changes = [
+                    'request_id' => $result['requestId'], 'status' => $result['status'],
+                    'correlation_id' => $result['correlationId'], 'remote_updated_at' => $result['updatedAt'],
+                    'person_id' => $result['person_id'] ?? $row['person_id'],
+                    'account_ref' => $result['account_ref'] ?? $row['account_ref'],
+                    'action' => $result['action'] ?? null, 'last_error' => null,
+                ];
+                if ($row['status'] !== $result['status'] || $row['person_id'] !== $changes['person_id']) {
+                    $changes['history'] = $this->history($row, $actorId, 'STATUS', ['status' => $result['status']]);
+                }
+                $this->db->update(self::TABLE, $changes, ['persona_id' => $personaId]);
+                return $this->find($personaId);
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Same registry identity cannot silently acquire a second local membership.
+            throw new IncorporationException('LOCAL_IDENTITY_CONFLICT');
+        }
+    }
+
+    private function history(array $row, int $actorId, string $event, array $extra): string
+    {
+        $history = json_decode($row['history'], true, 512, JSON_THROW_ON_ERROR);
+        $history[] = ['at' => gmdate('c'), 'actor' => $actorId, 'event' => $event] + $extra;
+        return json_encode($history, JSON_THROW_ON_ERROR);
+    }
+}

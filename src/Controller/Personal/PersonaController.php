@@ -56,7 +56,7 @@ class PersonaController extends AbstractController
      */
     #[Route('/', name: 'app_persona_index', methods: ['GET'])]
     #[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_PERSON')"))]
-    public function index(Request $request, PersonaRepository $personaRepository, ResponsableRepository $responsableRepository, Utils $utils)
+    public function index(Request $request, PersonaRepository $personaRepository, ResponsableRepository $responsableRepository, Utils $utils, \App\Integration\Incorporation\IncorporationService $incorporation)
     {
         try {
             $request->getSession()->remove('usuario_modificado');
@@ -70,6 +70,7 @@ class PersonaController extends AbstractController
             }
             return $this->render('modules/personal/persona/index.html.twig', [
                 'registros' => $registros,
+                'incorporation_enabled' => $incorporation->isEnabled(),
             ]);
         } catch (\Exception $exception) {
             $this->addFlash('error', $exception->getMessage());

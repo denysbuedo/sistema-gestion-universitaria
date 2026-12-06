@@ -1,0 +1,65 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Integration\Incorporation;
+
+use App\Entity\Personal\Persona;
+
+final class IncorporationService
+{
+    public function __construct(private readonly IncorporationStore $store, private readonly InteroperabilityIncorporationClient $client) {}
+
+    public function isEnabled(): bool { return $this->client->isEnabled(); }
+
+    public function find(int $personaId): ?array
+    {
+        $this->requireEnabled();
+        return $this->store->find($personaId);
+    }
+
+    public function incorporate(Persona $persona, int $actorId, bool $requiresAccount): array
+    {
+        $this->requireEnabled();
+        $name = trim(implode(' ', array_filter([$persona->getPrimerNombre(), $persona->getSegundoNombre(), $persona->getPrimerApellido(), $persona->getSegundoApellido()], static fn ($part) => $part !== null && $part !== '')));
+        if (!$persona->getActivo() || $name === '' || mb_strlen($name) > 200) throw new IncorporationException('LOCAL_PERSON_INVALID');
+        $record = $this->store->prepare((int) $persona->getId(), $actorId, $name, $requiresAccount);
+        return $this->send($record, $actorId, false);
+    }
+
+    public function refresh(int $personaId, int $actorId): array
+    {
+        $this->requireEnabled();
+        $record = $this->store->find($personaId);
+        if (!$record || !$record['request_id']) throw new IncorporationException('STATUS_NOT_AVAILABLE');
+        return $this->send($record, $actorId, true);
+    }
+
+    public function retry(int $personaId, int $actorId): array
+    {
+        $this->requireEnabled();
+        $record = $this->store->find($personaId);
+        if (!$record) throw new IncorporationException('LOCAL_REQUEST_NOT_FOUND');
+        return $this->send($record, $actorId, false);
+    }
+
+    private function send(array $record, int $actorId, bool $poll): array
+    {
+        if (!$poll && in_array($record['status'], ['COMPLETED', 'REJECTED', 'FAILED'], true)) return $record;
+        $id = (int) $record['persona_id'];
+        $this->store->attempt($id, $actorId, $poll ? 'STATUS' : 'SUBMIT');
+        try {
+            $result = $poll
+                ? $this->client->status($record['request_id'], $record['correlation_id'])
+                : $this->client->submit($record['payload'], $record['idempotency_key'], $record['correlation_id']);
+            return $this->store->apply($id, $actorId, $result);
+        } catch (IncorporationException $exception) {
+            $this->store->error($id, $actorId, $exception->reason);
+            throw $exception;
+        }
+    }
+
+    private function requireEnabled(): void
+    {
+        if (!$this->isEnabled()) throw new IncorporationException('DISABLED');
+    }
+}

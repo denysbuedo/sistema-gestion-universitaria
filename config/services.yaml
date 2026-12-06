@@ -4,6 +4,13 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices/configuration.html#application-related-configuration
 parameters:
+  env(INTEROP_INCORPORATION_ENABLED): '0'
+  env(INTEROP_INCORPORATION_BASE_URL): ''
+  env(INTEROP_INCORPORATION_ISSUER): ''
+  env(INTEROP_INCORPORATION_AUDIENCE): 'mes-incorporation-api'
+  env(INTEROP_INCORPORATION_KEY_ID): ''
+  env(INTEROP_INCORPORATION_PRIVATE_KEY_FILE): ''
+  env(INTEROP_INCORPORATION_PRIVATE_KEY_PASSPHRASE): ''
   env(RRHH_INITIAL_STRUCTURE_ENABLED): '0'
   env(RRHH_TRIBUNALS_ENABLED): '0'
   env(FUC_CLIENT_ID): ''
@@ -201,4 +208,21 @@ services:
     arguments: [ '@service_container' ]
     tags:
       - { name: doctrine.event_listener, event: prePersist }
+
+
+  app.incorporation.http_client:
+    class: Symfony\Contracts\HttpClient\HttpClientInterface
+    factory: ['Symfony\Component\HttpClient\HttpClient', 'create']
+    arguments: [{ max_redirects: 0, verify_peer: true, verify_host: true }]
+
+  App\Integration\Incorporation\InteroperabilityIncorporationClient:
+    arguments:
+      $httpClient: '@app.incorporation.http_client'
+      $incorporationEnabled: '%env(bool:INTEROP_INCORPORATION_ENABLED)%'
+      $incorporationBaseUrl: '%env(INTEROP_INCORPORATION_BASE_URL)%'
+      $incorporationIssuer: '%env(INTEROP_INCORPORATION_ISSUER)%'
+      $incorporationAudience: '%env(INTEROP_INCORPORATION_AUDIENCE)%'
+      $incorporationKeyId: '%env(INTEROP_INCORPORATION_KEY_ID)%'
+      $incorporationPrivateKeyFile: '%env(INTEROP_INCORPORATION_PRIVATE_KEY_FILE)%'
+      $incorporationPrivateKeyPassphrase: '%env(INTEROP_INCORPORATION_PRIVATE_KEY_PASSPHRASE)%'
 
