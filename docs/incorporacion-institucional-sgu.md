@@ -200,3 +200,34 @@ La observación previa sobre P1 queda resuelta en código local: el TODO actuali
 de Interoperabilidad y `incorporation_auth.py` ahora exigen y verifican `sub`, `nbf`,
 `http_method`, `http_path` y `body_sha256`. No se afirma que esté desplegado ni se
 realizaron pruebas institucionales. Se mantiene `INTEROP_INCORPORATION_ENABLED=0`.
+
+
+## Entrega para ALT-4 · 7 de diciembre de 2026
+
+Tarea «Ahora · S1» completada en el TODO institucional. Release congelada
+`bb5a7f930b6eac3a28c55e456b05dde63b7af3ed`, referencia
+**ENT-S1-RELEASE-ALT4-20261207-01**. Entrega y procedimiento:
+`Proyecto-Incorporacion-Institucional/S1-release-instalable-ALT4-20261207.md`.
+
+Paquete `S1-release-bb5a7f9/sgu-s1-bb5a7f930b6e.tar.gz`:
+SHA-256 `9a5de3bda0ad6f49b4d44e13747363eb0e5e6061e22a934d500bd2b268c0aca3`.
+1.946 archivos cotejados contra manifiesto y blobs Git. Incluye las funciones
+vigentes y S1, con la única migración solicitada `Version20261206090000`.
+Se entrega el cotejo de las 17 rutas cambiadas respecto de `9ebc5b1`, como ayuda
+para que TI preserve cualquier cambio posterior exclusivo del servidor.
+
+Registro ya confirmó documentalmente `sgu/persona` y la suficiencia de procedencia
+en `R3-confirmacion-fuente-SGU.md`; actualiza el pendiente histórico del 06/12.
+Sigue siendo una autorización de fuente dev, no una habilitación de servicios.
+
+Se repitieron 33 pruebas S1 con 155 aserciones y las 7 del verificador de paquetes:
+todas aprobadas; contenedor y Twig válidos. El paquete mantiene el flag en 0.
+No se aplicaron migraciones, cambios de entorno, altas, correo ni despliegues.
+
+Operador técnico y validador local: equipo SGU, agente del hilo de SGU, preparado
+para recibir el aviso de TI tras ALT-4. Acta reservada:
+`S1-primer-alta-ficticia-20261207.md`, caso **CASO-SGU-INC-DEV-20261207-01**.
+La ejecución integral no comenzó. TI debe acreditar destino/base, release activa,
+respaldo y habilitación; Identidad/Plataforma preparan los atributos ficticios y
+el canal de activación autorizados antes de ese inicio. No se reabre el piloto
+previo de login/TOTP/SSO.

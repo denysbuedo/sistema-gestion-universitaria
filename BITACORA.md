@@ -946,3 +946,31 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
   S1-sgu-dev-20261206-01.client.json y S1-mensaje-entrega-Registro-20261206.txt,
   todos en Proyecto-Incorporacion-Institucional. Salva documental local verificada
   bajo referencia BKP-S1-CLIENTE-DEV-20261206-01, sin claves privadas.
+
+
+## 2026-12-07 — S1 entregada para ALT-4; ejecución integral aún no iniciada
+
+- Ejecutada la tarea «Ahora · S1» del Orden de ejecución del TODO compartido.
+  Release bb5a7f930b6eac3a28c55e456b05dde63b7af3ed, que incluye b08fad8.
+  Referencia ENT-S1-RELEASE-ALT4-20261207-01. No se alteró código funcional.
+- Artefacto y manifiestos en Proyecto-Incorporacion-Institucional/S1-release-bb5a7f9.
+  SHA-256 del TAR.GZ: 9a5de3bda0ad6f49b4d44e13747363eb0e5e6061e22a934d500bd2b268c0aca3.
+  Verificados 1.946 archivos contra manifiesto y blobs Git, rutas y contenido;
+  migración puntual Version20261206090000 incluida. Composer.lock sin cambios.
+- Publicadas instrucciones de TI/DBA, cotejo de 17 rutas frente a la base 9ebc5b1,
+  permisos DML del nuevo almacenamiento y reversión sin borrar claves/solicitudes.
+  TI coteja su respaldo actual antes de instalar; no se hizo auditoría remota aquí.
+- 33 pruebas S1, 155 aserciones; 7 pruebas de verificación de paquetes; contenedor
+  y Twig válidos. Configuración local y paquete mantienen incorporación apagada.
+- Acuse de Registro R3 disponible: fuente/procedencia sgu/persona autorizadas para
+  dev. Se conservan responsabilidades separadas sobre cuentas y roles locales.
+- Operador técnico y validador local: equipo SGU, agente de este hilo. Caso reservado
+  CASO-SGU-INC-DEV-20261207-01; acta S1-primer-alta-ficticia-20261207.md, no iniciada.
+- Actualizadas solo las dos filas SGU del Orden 07/12, con salva documental local
+  verificada en .codex/s1-release-doc-backup-20261207. Entrega notificada al hilo
+  de Interoperabilidad, que señaló el TODO como punto de entrega a Despliegue/TI.
+- Para ejecutar: TI completa ALT-4 y avisa con destino/base/versiones/habilitación;
+  Identidad/Plataforma confirman datos ficticios y canal de activación. No se crean
+  personas ni solicitudes antes de ello. Login/TOTP/SSO previo permanece cerrado.
+- Sin despliegue, cambio de entorno, aplicación de migración, provisión de claves,
+  alta institucional, correo ni activación en esta tarea. Privada SGU sin tocar.
