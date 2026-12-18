@@ -974,3 +974,25 @@ No diseñar integraciones basadas en esos IDs. Primero verificar producción y a
   personas ni solicitudes antes de ello. Login/TOTP/SSO previo permanece cerrado.
 - Sin despliegue, cambio de entorno, aplicación de migración, provisión de claves,
   alta institucional, correo ni activación en esta tarea. Privada SGU sin tocar.
+
+## 2026-12-18 — Preparación de incorporación SGU en producción
+
+- El usuario solicitó completar desde el formulario el envío de datos/evidencia de
+  cuenta y preparar una revisión de producción. El receptor A1 actual solo acepta
+  la solicitud básica y prohíbe campos adicionales; la evidencia de cuenta se ingresa
+  en Plataforma mediante record-account-evidence con archivo protegido y operador.
+  No hay operación pública aprobada para ese envío. Plataforma/Identidad/Registro
+  deben cerrar contrato, procedencia, política, permisos e idempotencia antes de
+  implementar y declarar completo el flujo automático de SGU.
+- Preparadas propuesta de contrato y lista de pruebas en
+  docs/incorporacion-produccion-evidencia.md y plantilla deshabilitada en
+  deploy/incorporacion-prod.env.example. No se modificó el comportamiento de S1,
+  membresías ni roles, ni se aplicó configuración en ningún servidor.
+- Clave de producción RSA-3072 separada de dev, generada y comprobada en memoria,
+  bajo custodia local SGU restringida, referencia CUST-SGU-INCORPORACION-PROD-20261218-01.
+  Pública y ficha: ENT-SGU-CLIENTE-PROD-20261218-01 en expediente. Emisor/kid son
+  propuestas pendientes de aprobación; R3 solo autorizó la fuente en dev.
+- Verificación: 33 pruebas S1, 155 aserciones; contenedor válido. La revisión
+  entregada contiene únicamente preparación documental/configuración de ejemplo;
+  no se presenta como envío de evidencia implementado ni como autorización para
+  activar producción. Sin despliegue, cambios de entorno o pruebas reales.
