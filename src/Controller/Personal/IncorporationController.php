@@ -75,13 +75,13 @@ final class IncorporationController extends AbstractController
             $family=trim(implode(' ',array_filter([$person->getPrimerApellido(),$person->getSegundoApellido()])));
             try {
                 $this->verification->begin($id,(int)$this->getUser()->getId(),$given,$family,(string)$request->request->get('email'),(string)$request->request->get('source_ref'));
-                $this->addFlash('success','Se solicitó la verificación del correo. La confirmación corresponde al titular.');
+                $this->addFlash('success','Se registró el cotejo documental. Puede preparar la solicitud institucional.');
             } catch (IncorporationException $e) { $this->addFlash('error',$e->getMessage()); }
         }
         return $this->redirectToRoute('app_persona_incorporacion',['id'=>$id],Response::HTTP_SEE_OTHER);
     }
 
-    #[Route('/{operation}', name: 'app_persona_incorporacion_operacion', requirements: ['operation' => 'estado|reintentar'], methods: ['POST'])]
+    #[Route('/{operation}', name: 'app_persona_incorporacion_operacion', requirements: ['operation' => 'estado|reintentar|desafio'], methods: ['POST'])]
     public function operation(int $id, string $operation, Request $request): Response
     {
         $this->authorizedPerson($id);
@@ -91,8 +91,9 @@ final class IncorporationController extends AbstractController
         try {
             $actorId = (int) $this->getUser()->getId();
             if ($operation === 'estado') $this->service->refresh($id, $actorId);
+            elseif ($operation === 'desafio') $this->service->requestContactChallenge($id, $actorId);
             else $this->service->retry($id, $actorId);
-            $this->addFlash('success', 'Estado institucional actualizado.');
+            $this->addFlash('success', $operation === 'desafio' ? 'Solicitud de verificación registrada; consulte el estado de entrega.' : 'Estado institucional actualizado.');
         } catch (IncorporationException $exception) {
             $this->addFlash('error', $exception->getMessage());
         }

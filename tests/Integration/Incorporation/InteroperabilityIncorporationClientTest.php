@@ -84,6 +84,23 @@ final class InteroperabilityIncorporationClientTest extends TestCase
         self::assertSame($result, $this->client($http)->status($result['requestId'], IncorporationJson::uuid()));
     }
 
+    public function testSignsContactChallengeWithEmptyBodyAndFreshAssertion(): void
+    {
+        $request=IncorporationJson::uuid();$key=IncorporationJson::uuid();$correlation=IncorporationJson::uuid();$challenge=IncorporationJson::uuid();$jtis=[];
+        $http=new MockHttpClient(function($method,$url,$options)use($request,$key,$challenge,&$jtis){
+            self::assertSame('POST',$method);self::assertSame('https://interop.example/v1/incorporaciones/'.$request.'/contacto/desafios',$url);
+            self::assertSame('',$options['body']);self::assertSame(['Idempotency-Key: '.$key],$options['normalized_headers']['idempotency-key']);
+            $jwt=substr($options['normalized_headers']['authorization'][0],strlen('Authorization: Bearer '));
+            $claims=JWT::decode($jwt,new Key($this->publicKey,'RS256'));
+            self::assertSame(hash('sha256',''),$claims->body_sha256);self::assertSame('/v1/incorporaciones/'.$request.'/contacto/desafios',$claims->http_path);
+            $jtis[]=$claims->jti;
+            return new MockResponse(json_encode(['challengeId'=>$challenge,'deliveryStatus'=>'DELIVERY_UNCERTAIN','expiresAt'=>'2026-12-18T12:10:00+00:00']),['http_code'=>202]);
+        });
+        $client=$this->client($http);
+        self::assertSame('DELIVERY_UNCERTAIN',$client->contactChallenge($request,$key,$correlation)['deliveryStatus']);
+        $client->contactChallenge($request,$key,$correlation);self::assertNotSame($jtis[0],$jtis[1]);
+    }
+
     public function testDisabledClientMakesNoRequest(): void
     {
         $http = new MockHttpClient(static function () { self::fail('Network while disabled'); });

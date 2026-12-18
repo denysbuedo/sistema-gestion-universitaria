@@ -52,7 +52,6 @@ security:
         # - { path: ^/profile, roles: ROLE_USER } IS_AUTHENTICATED_FULLY
         - { path: ^/login, roles: PUBLIC_ACCESS }
         - { path: ^/oidc/(login|check), roles: PUBLIC_ACCESS }
-        - { path: ^/incorporacion/verificar-correo/, roles: PUBLIC_ACCESS }
         - { path: ^/api,       roles: IS_AUTHENTICATED_FULLY }
         - { path: ^/, roles: IS_AUTHENTICATED_FULLY }
         # - { path: ^/admin, roles: [ROLE_ADMIN] }

@@ -40,6 +40,7 @@ final class IncorporationAccessTest extends WebTestCase
         yield ['POST','/personal/persona/1/incorporacion'];
         yield ['POST','/personal/persona/1/incorporacion/estado'];
         yield ['POST','/personal/persona/1/incorporacion/reintentar'];
+        yield ['POST','/personal/persona/1/incorporacion/desafio'];
     }
 
     public function testDirectoryDoesNotAdvertiseDisabledIntegration(): void

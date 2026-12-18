@@ -40,7 +40,13 @@ final class InteroperabilityIncorporationClient
         return $this->request('GET', '/v1/incorporaciones/'.$requestId, '', $correlationId, null, $requestId);
     }
 
-    private function request(string $method, string $path, string $body, string $correlationId, ?string $idempotencyKey, ?string $expectedRequestId = null): array
+    public function contactChallenge(string $requestId, string $idempotencyKey, string $correlationId): array
+    {
+        if (!IncorporationJson::isUuid($requestId) || !IncorporationJson::isUuid($idempotencyKey)) throw new IncorporationException('INVALID_CHALLENGE_REQUEST');
+        return $this->request('POST', '/v1/incorporaciones/'.$requestId.'/contacto/desafios', '', $correlationId, $idempotencyKey, null, true);
+    }
+
+    private function request(string $method, string $path, string $body, string $correlationId, ?string $idempotencyKey, ?string $expectedRequestId = null, bool $challenge = false): array
     {
         if (!$this->isEnabled()) {
             throw new IncorporationException('DISABLED');
@@ -94,12 +100,21 @@ final class InteroperabilityIncorporationClient
                 }
             }
             $data = json_decode($content, true, 32, JSON_THROW_ON_ERROR);
-            return $this->validateStatus($data, $expectedRequestId);
+            return $challenge ? $this->validateChallenge($data) : $this->validateStatus($data, $expectedRequestId);
         } catch (IncorporationException $exception) {
             throw $exception;
         } catch (\Throwable) {
             throw new IncorporationException('TRANSPORT_OR_RESPONSE');
         }
+    }
+
+    private function validateChallenge(mixed $data): array
+    {
+        if (!is_array($data) || !IncorporationJson::isUuid($data['challengeId'] ?? null)
+            || !in_array($data['deliveryStatus'] ?? null, ['ACCEPTED_BY_RELAY','DELIVERY_UNCERTAIN','DISPATCHING'], true)
+            || !is_string($data['expiresAt'] ?? null) || !preg_match('/T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/D', $data['expiresAt'])) throw new IncorporationException('INVALID_RESPONSE');
+        try { new \DateTimeImmutable($data['expiresAt']); } catch (\Throwable) { throw new IncorporationException('INVALID_RESPONSE'); }
+        return array_intersect_key($data,array_flip(['challengeId','deliveryStatus','expiresAt']));
     }
 
     private function validateStatus(mixed $data, ?string $expectedRequestId): array

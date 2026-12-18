@@ -28,7 +28,7 @@ final class IncorporationService
             $family=trim(implode(' ',array_filter([$persona->getPrimerApellido(),$persona->getSegundoApellido()])));
             if (($accountEvidence['given_name']??null)===$given && ($accountEvidence['family_name']??null)===$family) {
                 $reference=$this->verification->approvedEvidence((int)$persona->getId(),$actorId,$accountEvidence);
-                if ($reference !== null) $accountEvidence['verified_attributes']=['email','familyName','givenName'];
+                if ($reference !== null) $accountEvidence['verified_attributes']=['familyName','givenName'];
             }
         }
         $record = $this->store->prepare((int) $persona->getId(), $actorId, $name, $requiresAccount, $accountEvidence, $reference);
@@ -51,11 +51,29 @@ final class IncorporationService
         return $this->send($record, $actorId, false);
     }
 
+    public function requestContactChallenge(int $personaId, int $actorId): array
+    {
+        $this->requireEnabled();
+        $record=$this->store->find($personaId);
+        $account=$record['payload']['account_evidence'] ?? null;
+        if (!$record || !$account || ($account['verified_attributes'] ?? null)!==['familyName','givenName'] || !$this->verification || !$this->verification->availableFor($actorId) || !$this->verification->proves($record['evidence_ref'],$personaId,$account)) throw new IncorporationException('CONTACT_CHALLENGE_NOT_AVAILABLE');
+        $record=$this->store->prepareContactChallenge($personaId);
+        if (!empty($record['contact_challenge_id']) && ($record['contact_delivery_status'] ?? null)!=='DISPATCHING') return $record;
+        try {
+            $result=$this->client->contactChallenge($record['request_id'],$record['contact_idempotency_key'],$record['correlation_id']);
+            $this->store->saveContactChallenge($personaId,$result);
+        } catch (IncorporationException $e) {
+            $this->store->contactChallengeError($personaId,$e->reason);
+            throw $e;
+        }
+        return $this->store->find($personaId);
+    }
+
     private function send(array $record, int $actorId, bool $poll): array
     {
         if (!$poll && in_array($record['status'], ['COMPLETED', 'REJECTED', 'FAILED'], true)) return $record;
         // Preserve historical requests, but do not submit assertions unsupported by recoverable verification.
-        if (!$poll && !empty($record['payload']['account_evidence']['verified_attributes']) && (($record['payload']['account_evidence']['verified_attributes'] !== ['email','familyName','givenName']) || !$this->verification || !$this->verification->proves($record['evidence_ref'],(int)$record['persona_id'],$record['payload']['account_evidence']))) throw new IncorporationException('ATTRIBUTE_VERIFICATION_UNAVAILABLE');
+        if (!$poll && !empty($record['payload']['account_evidence']['verified_attributes']) && (($record['payload']['account_evidence']['verified_attributes'] !== ['familyName','givenName']) || !$this->verification || !$this->verification->proves($record['evidence_ref'],(int)$record['persona_id'],$record['payload']['account_evidence']))) throw new IncorporationException('ATTRIBUTE_VERIFICATION_UNAVAILABLE');
         $id = (int) $record['persona_id'];
         $this->store->attempt($id, $actorId, $poll ? 'STATUS' : 'SUBMIT');
         try {

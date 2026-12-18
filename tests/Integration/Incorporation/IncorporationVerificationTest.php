@@ -1,91 +1,57 @@
 <?php
 declare(strict_types=1);
 namespace App\Tests\Integration\Incorporation;
-use App\Integration\Incorporation\IncorporationJson;
-use App\Integration\Incorporation\IncorporationVerification;
-use App\Integration\Incorporation\IncorporationStore;
-use App\Integration\Notifications\InteroperabilityNotificationClient;
+use App\Integration\Incorporation\{IncorporationJson,IncorporationException,IncorporationService,IncorporationStore,IncorporationVerification,InteroperabilityIncorporationClient};
 use Doctrine\DBAL\Schema\Schema;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
-
+use Symfony\Component\HttpClient\Exception\TransportException;
 final class IncorporationVerificationTest extends KernelTestCase
 {
-    private $db; private IncorporationVerification $service; private string $secret; private int $person;
+    private $db;private int $person;private IncorporationVerification $verification;private IncorporationStore $store;private string $keyFile;
     protected function setUp(): void
     {
-        self::bootKernel(); $this->db=self::getContainer()->get('doctrine')->getConnection();
-        self::assertSame('gestion_universitaria_test',$this->db->fetchOne('SELECT current_database()'));
+        self::bootKernel();$this->db=self::getContainer()->get('doctrine')->getConnection();self::assertSame('gestion_universitaria_test',$this->db->fetchOne('SELECT current_database()'));
         $this->db->setNestTransactionsWithSavepoints(true);$this->db->beginTransaction();
-        require_once dirname(__DIR__,3).'/migrations/Version20261218120000.php';
-        if (!$this->db->fetchOne("SELECT to_regclass('personal.tbd_incorporacion_verificacion')")) {
-            $m=new \DoctrineMigrations\Version20261218120000($this->db,new NullLogger());$m->up(new Schema());
-            foreach($m->getSql() as $q) $this->db->executeStatement($q->getStatement(),$q->getParameters(),$q->getTypes());
+        foreach(['20261206090000','20261218120000','20261218130000'] as $version) {
+            $class='DoctrineMigrations\\Version'.$version;require_once dirname(__DIR__,3).'/migrations/Version'.$version.'.php';
+            if (($version==='20261206090000' && $this->db->fetchOne("SELECT to_regclass('personal.tbd_incorporacion_institucional')")) || ($version==='20261218120000' && $this->db->fetchOne("SELECT to_regclass('personal.tbd_incorporacion_verificacion')"))) continue;
+            if ($version==='20261218130000' && $this->db->fetchOne("SELECT 1 FROM information_schema.columns WHERE table_schema='personal' AND table_name='tbd_incorporacion_institucional' AND column_name='contact_idempotency_key'")) continue;
+            $m=new $class($this->db,new NullLogger());$m->up(new Schema());foreach($m->getSql() as $q)$this->db->executeStatement($q->getStatement(),$q->getParameters(),$q->getTypes());
         }
         $this->person=(int)$this->db->fetchOne('SELECT id FROM personal.tbd_persona ORDER BY id LIMIT 1');
-        require_once dirname(__DIR__,3).'/migrations/Version20261206090000.php';
-        if (!$this->db->fetchOne("SELECT to_regclass('personal.tbd_incorporacion_institucional')")) {
-            $m=new \DoctrineMigrations\Version20261206090000($this->db,new NullLogger());$m->up(new Schema());
-            foreach($m->getSql() as $q) $this->db->executeStatement($q->getStatement(),$q->getParameters(),$q->getTypes());
-        }
-        $this->db->executeStatement('DELETE FROM personal.tbd_incorporacion_institucional WHERE persona_id=?',[$this->person]);
-        $this->db->executeStatement('DELETE FROM personal.tbd_incorporacion_verificacion WHERE persona_id=?',[$this->person]);
-        $notifications=new InteroperabilityNotificationClient(new MockHttpClient(),false,'','','','','','');
-        $this->secret=str_repeat('x',40);
-        $this->service=new IncorporationVerification($this->db,$notifications,'12','documento-aceptado','https://sgu.example.invalid',$this->secret);
+        $this->db->executeStatement('DELETE FROM personal.tbd_incorporacion_institucional WHERE persona_id=?',[$this->person]);$this->db->executeStatement('DELETE FROM personal.tbd_incorporacion_verificacion WHERE persona_id=?',[$this->person]);
+        $this->verification=new IncorporationVerification($this->db,'12','documento-aceptado');$this->store=new IncorporationStore($this->db);
+        $key=openssl_pkey_new(['private_key_bits'=>2048,'private_key_type'=>OPENSSL_KEYTYPE_RSA]);openssl_pkey_export($key,$pem);$this->keyFile=tempnam(sys_get_temp_dir(),'sgu-inc-');file_put_contents($this->keyFile,$pem);chmod($this->keyFile,0600);
     }
-    protected function tearDown(): void { if ($this->db->isTransactionActive()) $this->db->rollBack();parent::tearDown(); }
-    public function testSingleUseExpiryAttemptsAndExactValues(): void
+    protected function tearDown(): void {if($this->db->isTransactionActive())$this->db->rollBack();if(isset($this->keyFile))unlink($this->keyFile);parent::tearDown();}
+    public function testDocumentaryEvidenceIsScopedAndDoesNotAssertEmail(): void
     {
-        [$ref,$challenge]=$this->fixture();$values=['given_name'=>'Ana','family_name'=>'Prueba','email'=>'ana@example.invalid'];
-        self::assertFalse($this->service->consume($challenge,'00000000'));
-        self::assertNull($this->service->approvedEvidence($this->person,12,$values));
-        self::assertTrue($this->service->consume($challenge,'12345678'));
-        self::assertFalse($this->service->consume($challenge,'12345678'));
-        self::assertSame($ref,$this->service->approvedEvidence($this->person,12,$values));
-        self::assertNull($this->service->approvedEvidence($this->person,99,$values));
-        self::assertNull($this->service->approvedEvidence($this->person,12,array_replace($values,['email'=>'otra@example.invalid'])));
-        self::assertTrue($this->service->proves($ref,$this->person,$values));
-        $this->db->executeStatement("UPDATE personal.tbd_incorporacion_verificacion SET email_verified_at=CURRENT_TIMESTAMP - INTERVAL '31 days' WHERE evidence_ref=?",[$ref]);
-        self::assertNull($this->service->approvedEvidence($this->person,12,$values));
+        $ref=$this->verification->begin($this->person,12,'Ana','Prueba','ana@example.invalid','registro-protegido-1');
+        $values=['given_name'=>'Ana','family_name'=>'Prueba','email'=>'ana@example.invalid','organization_ref'=>null,'verified_attributes'=>['familyName','givenName']];
+        self::assertSame($ref,$this->verification->approvedEvidence($this->person,12,$values));
+        self::assertNull($this->verification->approvedEvidence($this->person,99,$values));
+        self::assertNull($this->verification->approvedEvidence($this->person,12,array_replace($values,['email'=>'otra@example.invalid'])));
+        $record=$this->store->prepare($this->person,12,'Ana Prueba',true,$values,$ref);
+        self::assertSame($ref,$record['payload']['provenance']['evidence_ref']);self::assertNotContains('email',$record['payload']['account_evidence']['verified_attributes']);
+        self::assertSame('registro-protegido-1',$this->verification->latest($this->person)['source_ref']);
     }
-    public function testExpiredAndLockedCodesNeverVerify(): void
+    public function testChallengeKeySurvivesTimeoutAndNoAutomaticResend(): void
     {
-        [$ref,$challenge]=$this->fixture();
-        for($i=0;$i<5;$i++) self::assertFalse($this->service->consume($challenge,'00000000'));
-        self::assertFalse($this->service->consume($challenge,'12345678'));
-        $this->db->executeStatement("UPDATE personal.tbd_incorporacion_verificacion SET challenge_attempts=0,challenge_expires_at=CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE evidence_ref=?",[$ref]);
-        self::assertFalse($this->service->consume($challenge,'12345678'));
-    }
-    public function testSendAndConfirmWithAuthorizedOperator(): void
-    {
-        $message=null;$token='e30.'.rtrim(strtr(base64_encode(json_encode(['aud'=>'mes-api','realm_access'=>['roles'=>['notification-sender']]])),'+/','-_'),'=').'.signature';
-        $http=new MockHttpClient(function($method,$url,$options)use(&$message,$token){
-            if (str_contains($url,'/token')) return new MockResponse(json_encode(['access_token'=>$token,'expires_in'=>60]),['http_code'=>200]);
-            $message=json_decode($options['body'],true,512,JSON_THROW_ON_ERROR);
-            return new MockResponse('{"status":"accepted_by_relay"}',['http_code'=>202]);
-        });
-        $notifier=new InteroperabilityNotificationClient($http,true,'https://example.invalid/token','sgu','secret','https://example.invalid/email','mes-api','notification-sender');
-        $service=new IncorporationVerification($this->db,$notifier,'12','documento-aceptado','https://sgu.example.invalid',$this->secret);
-        $ref=$service->begin($this->person,12,'Ana','Prueba','ana@example.invalid','registro-protegido-1');
-        self::assertSame('ana@example.invalid',$message['recipient']);
-        self::assertSame(1,preg_match('~/incorporacion/verificar-correo/([a-f0-9-]+).*código de un solo uso: ([0-9]{8})~u',$message['text_body'],$matches));
-        self::assertTrue($service->consume($matches[1],$matches[2]));
-        $evidence=$service->latest($this->person);
-        self::assertSame($ref,$evidence['evidence_ref']);self::assertSame('registro-protegido-1',$evidence['source_ref']);
-        self::assertNotEmpty($evidence['email_verified_at']);
-        self::assertArrayNotHasKey('challenge_hash',$evidence);
-        $values=['given_name'=>'Ana','family_name'=>'Prueba','email'=>'ana@example.invalid','organization_ref'=>null,'verified_attributes'=>['email','familyName','givenName']];
-        $record=(new IncorporationStore($this->db))->prepare($this->person,12,'Ana Prueba',true,$values,$ref);
-        self::assertSame($ref,$record['payload']['provenance']['evidence_ref']);
-        self::assertEquals($values,$record['payload']['account_evidence']);
-    }
-    private function fixture(): array
-    {
-        $ref=IncorporationJson::uuid();$challenge=IncorporationJson::uuid();
-        $this->db->executeStatement("INSERT INTO personal.tbd_incorporacion_verificacion (evidence_ref,persona_id,actor_id,source_type,source_ref,given_name,family_name,email,identity_checked_at,contact_authorized_at,challenge_id,challenge_hash,challenge_expires_at) VALUES (?,?,12,'documento-aceptado','referencia-protegida','Ana','Prueba','ana@example.invalid',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,?,?,CURRENT_TIMESTAMP + INTERVAL '10 minutes')",[$ref,$this->person,$challenge,hash_hmac('sha256',$challenge.':12345678',$this->secret)]);
-        return [$ref,$challenge];
+        $ref=$this->verification->begin($this->person,12,'Ana','Prueba','ana@example.invalid','doc-1');
+        $values=['given_name'=>'Ana','family_name'=>'Prueba','email'=>'ana@example.invalid','organization_ref'=>null,'verified_attributes'=>['familyName','givenName']];
+        $record=$this->store->prepare($this->person,12,'Ana Prueba',true,$values,$ref);$request=IncorporationJson::uuid();
+        $this->store->apply($this->person,12,['requestId'=>$request,'status'=>'PENDING_ACCOUNT','correlationId'=>$record['correlation_id'],'updatedAt'=>'2026-12-18T12:00:00Z']);
+        $calls=[];$challenge=IncorporationJson::uuid();
+        $http=new MockHttpClient(function($method,$url,$options)use(&$calls,$challenge){$calls[]=$options;if(count($calls)===1)throw new TransportException('sensitive');return new MockResponse(json_encode(['challengeId'=>$challenge,'deliveryStatus'=>'DELIVERY_UNCERTAIN','expiresAt'=>'2026-12-18T12:10:00Z']),['http_code'=>202]);});
+        $client=new InteroperabilityIncorporationClient($http,true,'https://interop.example','sgu','mes-incorporation-api','test',$this->keyFile);
+        $service=new IncorporationService($this->store,$client,$this->verification);
+        try {$service->requestContactChallenge($this->person,12);self::fail();}catch(IncorporationException $e){self::assertSame('TRANSPORT_OR_RESPONSE',$e->reason);}
+        $saved=$this->store->find($this->person);self::assertNotEmpty($saved['contact_idempotency_key']);self::assertCount(1,$calls);
+        $result=$service->requestContactChallenge($this->person,12);self::assertSame('DELIVERY_UNCERTAIN',$result['contact_delivery_status']);
+        self::assertSame($calls[0]['normalized_headers']['idempotency-key'],$calls[1]['normalized_headers']['idempotency-key']);
+        $service->requestContactChallenge($this->person,12);self::assertCount(2,$calls);
     }
 }

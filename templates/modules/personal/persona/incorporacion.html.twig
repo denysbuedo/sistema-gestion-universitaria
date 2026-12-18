@@ -14,14 +14,14 @@
                 {% if verification_available %}
                 <section class="border rounded p-3 mb-3"><h2 style="font-size:18px">Cotejo de identidad y correo</h2>
                 <p>Compruebe el nombre y los apellidos mostrados contra la fuente documental autorizada y registre una referencia recuperable. Confirme con el titular la autorización del correo.</p>
-                {% if verification %}<dl><dt>Referencia de evidencia</dt><dd>{{ verification.evidence_ref }}</dd><dt>Fuente y referencia documental</dt><dd>{{ verification.source_type }} · {{ verification.source_ref }}</dd><dt>Datos cotejados</dt><dd>{{ verification.given_name }} {{ verification.family_name }}</dd><dt>Operador y fecha del cotejo</dt><dd>{{ verification.actor_id }} · {{ verification.identity_checked_at }}</dd><dt>Correo y comprobación</dt><dd>{{ verification.email }} · {{ verification.email_verified_at|default('pendiente') }}</dd><dt>Autorización de contacto</dt><dd>{{ verification.contact_authorized_at }}</dd>{% if verification.revoked_at %}<dt>Revocada</dt><dd>{{ verification.revoked_at }}</dd>{% endif %}</dl>{% endif %}
+                {% if verification %}<dl><dt>Referencia de evidencia</dt><dd>{{ verification.evidence_ref }}</dd><dt>Fuente y referencia documental</dt><dd>{{ verification.source_type }} · {{ verification.source_ref }}</dd><dt>Datos cotejados</dt><dd>{{ verification.given_name }} {{ verification.family_name }}</dd><dt>Operador y fecha del cotejo</dt><dd>{{ verification.actor_id }} · {{ verification.identity_checked_at }}</dd><dt>Correo autorizado</dt><dd>{{ verification.email }}</dd><dt>Autorización de contacto</dt><dd>{{ verification.contact_authorized_at }}</dd>{% if verification.revoked_at %}<dt>Revocada</dt><dd>{{ verification.revoked_at }}</dd>{% endif %}</dl>{% endif %}
                 <form action="{{ path('app_persona_incorporacion_verificar', {id:persona.id}) }}" method="post">
                     <input type="hidden" name="_token" value="{{ csrf_token('incorporacion_verificar_' ~ persona.id) }}">
                     <label for="source_ref">Referencia del documento o registro consultado</label><input class="form-control mb-2" id="source_ref" name="source_ref" maxlength="255" required>
                     <label for="verification_email">Correo autorizado por el titular</label><input class="form-control mb-2" id="verification_email" type="email" name="email" maxlength="254" required>
                     <label><input type="checkbox" name="identity_confirmed" value="1" required> Cotejé nombre y apellidos con la fuente autorizada.</label><br>
                     <label><input type="checkbox" name="contact_authorized" value="1" required> El titular autorizó este correo para la activación.</label><br>
-                    <button class="btn btn-outline-primary" type="submit">Enviar código de verificación</button>
+                    <button class="btn btn-outline-primary" type="submit">Registrar cotejo</button>
                 </form></section>
                 {% endif %}
                 {{ form_start(form) }}
@@ -39,6 +39,7 @@
                 <button class="btn btn-primary mt-3" type="submit"><i class="fas fa-user-plus mr-2"></i>Incorporar persona</button>
                 {{ form_end(form) }}
             {% else %}
+                {% if verification and verification.evidence_ref == incorporacion.evidence_ref %}<section class="border rounded p-3 mb-3"><h2 style="font-size:18px">Evidencia del cotejo</h2><dl><dt>Referencia</dt><dd>{{ verification.evidence_ref }}</dd><dt>Fuente y referencia documental</dt><dd>{{ verification.source_type }} · {{ verification.source_ref }}</dd><dt>Datos cotejados</dt><dd>{{ verification.given_name }} {{ verification.family_name }}</dd><dt>Operador y fecha</dt><dd>{{ verification.actor_id }} · {{ verification.identity_checked_at }}</dd><dt>Correo y autorización</dt><dd>{{ verification.email }} · {{ verification.contact_authorized_at }}</dd></dl></section>{% endif %}
                 {% set states = {'PENDING_PERSON':'Resolviendo la persona','PERSON_REVIEW':'Revisión de Registro de Personas','PENDING_ACCOUNT':'Resolviendo la cuenta institucional','ACCOUNT_REVIEW':'Revisión de Identidad','PENDING_ACTIVATION':'Activación pendiente','COMPLETED':'Incorporación completada','RETRYABLE':'Pendiente de recuperación por Plataforma','REJECTED':'Solicitud rechazada','FAILED':'Requiere intervención'} %}
                 <dl class="row mb-3">
                     <dt class="col-sm-4">Estado</dt><dd class="col-sm-8">{{ states[incorporacion.status]|default('Envío pendiente de confirmar') }}</dd>
@@ -48,9 +49,12 @@
                     {% if incorporacion.action %}<dt class="col-sm-4">Indicación institucional</dt><dd class="col-sm-8">{{ incorporacion.action }}</dd>{% endif %}
                 </dl>
                 {% if incorporacion.last_error %}<p class="text-muted">La última operación no pudo confirmarse. Referencia: {{ incorporacion.last_error }}. La solicitud y su clave se conservan; no cree otra solicitud.</p>{% endif %}
+                {% if incorporacion.contact_delivery_status|default(null) %}<p>Envío de verificación: {{ incorporacion.contact_delivery_status }}. {% if incorporacion.contact_delivery_status == 'ACCEPTED_BY_RELAY' %}El servicio aceptó el envío; no confirma la entrega.{% else %}El resultado requiere seguimiento.{% endif %} El titular debe revisar su correo. Vence: {{ incorporacion.contact_expires_at }}.</p>{% endif %}
+                {% if incorporacion.contact_last_error|default(null) %}<p>No se pudo confirmar la solicitud del desafío ({{ incorporacion.contact_last_error }}). Se conserva la clave; coordine antes de un nuevo desafío.</p>{% endif %}
                 <div class="d-flex flex-wrap" style="gap:12px;">
                 {% if incorporacion.request_id %}
                     <form method="post" action="{{ path('app_persona_incorporacion_operacion', {id:persona.id,operation:'estado'}) }}"><input type="hidden" name="_token" value="{{ csrf_token('incorporacion_' ~ persona.id ~ '_estado') }}"><button class="btn btn-primary" type="submit"><i class="fas fa-sync-alt mr-2"></i>Consultar estado</button></form>
+                    {% if verification_available and incorporacion.payload.account_evidence|default(null) and (not incorporacion.contact_challenge_id|default(null) or incorporacion.contact_delivery_status|default(null) == 'DISPATCHING') and incorporacion.status not in ['COMPLETED','REJECTED','FAILED'] %}<form method="post" action="{{ path('app_persona_incorporacion_operacion', {id:persona.id,operation:'desafio'}) }}"><input type="hidden" name="_token" value="{{ csrf_token('incorporacion_' ~ persona.id ~ '_desafio') }}"><button class="btn btn-outline-primary" type="submit">{{ incorporacion.contact_challenge_id|default(null) ? 'Consultar envío de verificación' : 'Solicitar verificación de correo' }}</button></form>{% endif %}
                 {% endif %}
                 {% if incorporacion.status not in ['COMPLETED','REJECTED','FAILED'] %}
                     <form method="post" action="{{ path('app_persona_incorporacion_operacion', {id:persona.id,operation:'reintentar'}) }}"><input type="hidden" name="_token" value="{{ csrf_token('incorporacion_' ~ persona.id ~ '_reintentar') }}"><button class="btn btn-outline-secondary" type="submit">Reintentar el mismo envío</button></form>

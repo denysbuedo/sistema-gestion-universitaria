@@ -51,7 +51,7 @@ final class IncorporationStore
                 }
                 // A self-declaration cannot satisfy the institutional verification standard.
                 if ($verified !== []) {
-                    if ($verified !== ['email','familyName','givenName'] || !$verifiedEvidenceRef || !$this->db->fetchOne('SELECT evidence_ref FROM personal.tbd_incorporacion_verificacion WHERE evidence_ref=? AND persona_id=? AND given_name=? AND family_name=? AND email=? AND revoked_at IS NULL AND email_verified_at IS NOT NULL AND email_verified_at >= CURRENT_TIMESTAMP - INTERVAL \'30 days\' FOR UPDATE',[$verifiedEvidenceRef,$personaId,$accountEvidence['given_name'],$accountEvidence['family_name'],$accountEvidence['email']])) throw new IncorporationException('ATTRIBUTE_VERIFICATION_UNAVAILABLE');
+                    if ($verified !== ['familyName','givenName'] || !$verifiedEvidenceRef || !$this->db->fetchOne('SELECT evidence_ref FROM personal.tbd_incorporacion_verificacion WHERE evidence_ref=? AND persona_id=? AND given_name=? AND family_name=? AND email=? AND revoked_at IS NULL FOR UPDATE',[$verifiedEvidenceRef,$personaId,$accountEvidence['given_name'],$accountEvidence['family_name'],$accountEvidence['email']])) throw new IncorporationException('ATTRIBUTE_VERIFICATION_UNAVAILABLE');
                 } elseif ($verifiedEvidenceRef !== null) throw new IncorporationException('INVALID_ACCOUNT_EVIDENCE');
                 $accountEvidence['given_name'] = trim($accountEvidence['given_name']);
                 $accountEvidence['family_name'] = trim($accountEvidence['family_name']);
@@ -88,6 +88,33 @@ final class IncorporationStore
                 $this->history($row, $actorId, 'ATTEMPT', ['operation' => $operation]), $personaId,
             ]);
         });
+    }
+
+    public function prepareContactChallenge(int $personaId): array
+    {
+        return $this->db->transactional(function() use ($personaId): array {
+            $this->db->fetchOne('SELECT persona_id FROM '.self::TABLE.' WHERE persona_id=? FOR UPDATE',[$personaId]);
+            $row=$this->find($personaId);
+            if (!$row || !$row['request_id'] || empty($row['payload']['requires_account']) || empty($row['payload']['account_evidence'])) throw new IncorporationException('CONTACT_CHALLENGE_NOT_AVAILABLE');
+            if (in_array($row['status'],['COMPLETED','REJECTED','FAILED'],true)) throw new IncorporationException('CONTACT_CHALLENGE_NOT_AVAILABLE');
+            if (empty($row['contact_idempotency_key'])) $this->db->update(self::TABLE,['contact_idempotency_key'=>IncorporationJson::uuid()],['persona_id'=>$personaId]);
+            return $this->find($personaId);
+        });
+    }
+
+    public function saveContactChallenge(int $personaId, array $result): void
+    {
+        $this->db->transactional(function() use ($personaId,$result): void {
+            $row=$this->db->fetchAssociative('SELECT contact_challenge_id,contact_delivery_status FROM '.self::TABLE.' WHERE persona_id=? FOR UPDATE',[$personaId]);
+            if (!$row || ($row['contact_challenge_id'] && $row['contact_challenge_id']!==$result['challengeId'])) throw new IncorporationException('RESULT_CONFLICT');
+            if (in_array($row['contact_delivery_status'],['ACCEPTED_BY_RELAY','DELIVERY_UNCERTAIN'],true) && $result['deliveryStatus']==='DISPATCHING') return;
+            $this->db->update(self::TABLE,['contact_challenge_id'=>$result['challengeId'],'contact_delivery_status'=>$result['deliveryStatus'],'contact_expires_at'=>$result['expiresAt'],'contact_last_error'=>null],['persona_id'=>$personaId]);
+        });
+    }
+
+    public function contactChallengeError(int $personaId, string $reason): void
+    {
+        $this->db->executeStatement('UPDATE '.self::TABLE.' SET contact_last_error=? WHERE persona_id=? AND contact_challenge_id IS NULL',[$reason,$personaId]);
     }
 
     public function error(int $personaId, int $actorId, string $reason): void
