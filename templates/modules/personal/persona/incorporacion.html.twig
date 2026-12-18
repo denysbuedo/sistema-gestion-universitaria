@@ -9,10 +9,19 @@
     <div class="card" style="box-shadow:none;border:1px solid #dfe6ed;border-radius:8px;">
         <div class="card-body">
             <h2 style="font-size:18px;font-weight:500;">{{ persona.primerNombre }} {{ persona.segundoNombre }} {{ persona.primerApellido }} {{ persona.segundoApellido }}</h2>
-            <p class="text-muted">Se comunica la referencia de SGU, el nombre y la procedencia acreditada. No se envían el carné de identidad, contraseñas ni roles.</p>
+            <p class="text-muted">Se comunica la referencia de SGU y su procedencia. Si solicita acceso, se enviarán también los datos de cuenta y el correo de activación indicados.</p>
             {% if form %}
                 {{ form_start(form) }}
+                {{ form_errors(form) }}
                 {{ form_row(form.requiresAccount) }}
+                <fieldset class="border rounded p-3 mb-3"><legend style="font-size:16px;font-weight:500;width:auto;padding:0 8px;">Datos para la cuenta institucional</legend>
+                    <p class="text-muted">Complete estos datos solo si solicita acceso. El correo se usará para la activación.</p>
+                    {{ form_row(form.givenName) }}
+                    {{ form_row(form.familyName) }}
+                    {{ form_row(form.activationEmail) }}
+                    {{ form_row(form.organizationRef) }}
+                    {{ form_row(form.verifiedAttributes) }}
+                </fieldset>
                 {{ form_row(form.confirmEvidence) }}
                 <button class="btn btn-primary mt-3" type="submit"><i class="fas fa-user-plus mr-2"></i>Incorporar persona</button>
                 {{ form_end(form) }}

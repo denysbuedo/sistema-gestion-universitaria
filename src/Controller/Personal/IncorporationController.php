@@ -32,7 +32,17 @@ final class IncorporationController extends AbstractController
             $form->handleRequest($request);
             if ($form->isSubmitted() && $form->isValid()) {
                 try {
-                    $this->service->incorporate($person, (int) $this->getUser()->getId(), (bool) $form->get('requiresAccount')->getData());
+                    $accountEvidence = null;
+                    if ($form->get('requiresAccount')->getData()) {
+                        $accountEvidence = [
+                            'given_name' => trim((string) $form->get('givenName')->getData()),
+                            'family_name' => trim((string) $form->get('familyName')->getData()),
+                            'email' => trim((string) $form->get('activationEmail')->getData()),
+                            'organization_ref' => trim((string) $form->get('organizationRef')->getData()) ?: null,
+                            'verified_attributes' => $form->get('verifiedAttributes')->getData() ?? [],
+                        ];
+                    }
+                    $this->service->incorporate($person, (int) $this->getUser()->getId(), (bool) $form->get('requiresAccount')->getData(), $accountEvidence);
                     $this->addFlash('success', 'Solicitud institucional registrada. Puede consultar su estado desde esta página.');
                 } catch (IncorporationException $exception) {
                     $this->addFlash('error', $exception->getMessage());

@@ -60,6 +60,13 @@ final class IncorporationAccessTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('input[name="incorporation[confirmEvidence]"]');
         self::assertSelectorExists('input[name="incorporation[_token]"]');
+        $form=$client->getCrawler()->selectButton('Incorporar persona')->form();
+        $form['incorporation[requiresAccount]']->tick();
+        $form['incorporation[confirmEvidence]']->tick();
+        $client->submit($form);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Indique el correo de activación.', $client->getResponse()->getContent());
+        self::assertSame(0,(int)$this->db->fetchOne('SELECT COUNT(*) FROM personal.tbd_incorporacion_institucional'));
         $client->request('POST',$path,['incorporation'=>['confirmEvidence'=>'1','_token'=>'invalid']]);
         self::assertResponseIsSuccessful();
         self::assertSame(0,(int)$this->db->fetchOne('SELECT COUNT(*) FROM personal.tbd_incorporacion_institucional'));

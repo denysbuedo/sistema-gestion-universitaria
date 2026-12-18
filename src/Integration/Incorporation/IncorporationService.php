@@ -17,12 +17,12 @@ final class IncorporationService
         return $this->store->find($personaId);
     }
 
-    public function incorporate(Persona $persona, int $actorId, bool $requiresAccount): array
+    public function incorporate(Persona $persona, int $actorId, bool $requiresAccount, ?array $accountEvidence = null): array
     {
         $this->requireEnabled();
         $name = trim(implode(' ', array_filter([$persona->getPrimerNombre(), $persona->getSegundoNombre(), $persona->getPrimerApellido(), $persona->getSegundoApellido()], static fn ($part) => $part !== null && $part !== '')));
         if (!$persona->getActivo() || $name === '' || mb_strlen($name) > 200) throw new IncorporationException('LOCAL_PERSON_INVALID');
-        $record = $this->store->prepare((int) $persona->getId(), $actorId, $name, $requiresAccount);
+        $record = $this->store->prepare((int) $persona->getId(), $actorId, $name, $requiresAccount, $accountEvidence);
         return $this->send($record, $actorId, false);
     }
 

@@ -20,10 +20,10 @@ final class IncorporationStore
         return $row;
     }
 
-    public function prepare(int $personaId, int $actorId, string $displayName, bool $requiresAccount): array
+    public function prepare(int $personaId, int $actorId, string $displayName, bool $requiresAccount, ?array $accountEvidence = null): array
     {
         // Serialize double clicks/parallel tabs on the existing person, before any network I/O.
-        return $this->db->transactional(function () use ($personaId, $actorId, $displayName, $requiresAccount): array {
+        return $this->db->transactional(function () use ($personaId, $actorId, $displayName, $requiresAccount, $accountEvidence): array {
             if (!$this->db->fetchOne('SELECT id FROM personal.tbd_persona WHERE id = ? FOR UPDATE', [$personaId])) {
                 throw new IncorporationException('LOCAL_PERSON_NOT_FOUND');
             }
@@ -32,6 +32,25 @@ final class IncorporationStore
                     throw new IncorporationException('INTENT_ALREADY_EXISTS');
                 }
                 return $existing;
+            }
+            if (!$requiresAccount && $accountEvidence !== null) throw new IncorporationException('INVALID_ACCOUNT_EVIDENCE');
+            if ($accountEvidence !== null) {
+                $keys = array_keys($accountEvidence); sort($keys);
+                $verified = $accountEvidence['verified_attributes'] ?? null;
+                if ($keys !== ['email','family_name','given_name','organization_ref','verified_attributes']
+                    || !is_string($accountEvidence['given_name']) || trim($accountEvidence['given_name']) === '' || mb_strlen($accountEvidence['given_name']) > 128
+                    || !is_string($accountEvidence['family_name']) || trim($accountEvidence['family_name']) === '' || mb_strlen($accountEvidence['family_name']) > 255
+                    || !is_string($accountEvidence['email']) || strlen($accountEvidence['email']) > 254 || filter_var($accountEvidence['email'], FILTER_VALIDATE_EMAIL) === false
+                    || ($accountEvidence['organization_ref'] !== null && (!is_string($accountEvidence['organization_ref']) || mb_strlen($accountEvidence['organization_ref']) > 255))
+                    || !is_array($verified) || !array_is_list($verified)
+                    || count($verified) > 3 || count(array_filter($verified, 'is_string')) !== count($verified)
+                    || count(array_unique($verified)) !== count($verified)
+                    || array_diff($verified, ['givenName','familyName','email'])) {
+                    throw new IncorporationException('INVALID_ACCOUNT_EVIDENCE');
+                }
+                $accountEvidence['given_name'] = trim($accountEvidence['given_name']);
+                $accountEvidence['family_name'] = trim($accountEvidence['family_name']);
+                sort($accountEvidence['verified_attributes']);
             }
             $reference = IncorporationJson::uuid();
             $evidence = IncorporationJson::uuid();
@@ -42,6 +61,7 @@ final class IncorporationStore
                 'provenance' => ['system' => 'sgu', 'evidence_ref' => $evidence, 'observed_at' => $now],
                 'purpose' => 'institutional_incorporation', 'requires_account' => $requiresAccount,
             ];
+            if ($accountEvidence !== null) $payload['account_evidence'] = $accountEvidence;
             $this->db->insert(self::TABLE, [
                 'persona_id' => $personaId, 'source_ref' => $reference,
                 'idempotency_key' => IncorporationJson::uuid(), 'evidence_ref' => $evidence,

@@ -38,7 +38,7 @@ final class InteroperabilityIncorporationClientTest extends TestCase
         });
         $client = $this->client($http);
         $key = IncorporationJson::uuid(); $correlation = IncorporationJson::uuid();
-        $payload = ['source' => ['external_id' => 'synthetic-1', 'entity' => 'persona', 'system' => 'sgu'], 'display_name' => 'Persona sintética / José', 'requires_account' => false];
+        $payload = ['source' => ['external_id' => 'synthetic-1', 'entity' => 'persona', 'system' => 'sgu'], 'display_name' => 'Persona sintética / José', 'requires_account' => true, 'account_evidence' => ['given_name' => 'José', 'family_name' => 'Prueba', 'email' => 'test@example.invalid', 'organization_ref' => null, 'verified_attributes' => ['givenName', 'email']]];
         $client->submit($payload, $key, $correlation);
         $client->submit($payload, $key, $correlation);
         self::assertCount(2, $calls);
@@ -47,6 +47,7 @@ final class InteroperabilityIncorporationClientTest extends TestCase
             self::assertSame('POST', $call['method']);
             self::assertSame('https://interop.example/v1/incorporaciones', $call['url']);
             $options = $call['options'];
+            self::assertEquals($payload, json_decode($options['body'], true, 512, JSON_THROW_ON_ERROR));
             self::assertSame(['Idempotency-Key: '.$key], $options['normalized_headers']['idempotency-key']);
             self::assertTrue($options['verify_peer']); self::assertTrue($options['verify_host']);
             self::assertSame(0, $options['max_redirects']);

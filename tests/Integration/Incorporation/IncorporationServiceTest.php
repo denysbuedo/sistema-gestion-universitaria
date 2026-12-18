@@ -136,6 +136,48 @@ final class IncorporationServiceTest extends KernelTestCase
         $this->service($http,false)->incorporate($this->person($this->personIds[0]),10,false);
     }
 
+    public function testEvidenceIsSnapshottedBeforeSendAndRetryNeverChangesIt(): void
+    {
+        $calls=[]; $id=$this->personIds[0];
+        $evidence=['given_name'=>'José','family_name'=>'Pérez','email'=>'synthetic@example.org','organization_ref'=>'urn:example:university','verified_attributes'=>['givenName','familyName','email']];
+        $http=new MockHttpClient(function($method,$url,$options)use(&$calls,$id,$evidence){
+            $stored=$this->store->find($id);
+            self::assertSame('synthetic@example.org',$stored['payload']['account_evidence']['email']);
+            self::assertSame(['email','familyName','givenName'],$stored['payload']['account_evidence']['verified_attributes']);
+            $calls[]=$options;
+            if(count($calls)===1)throw new TransportException('timeout');
+            return new MockResponse(json_encode($this->result()),['http_code'=>202]);
+        });
+        $service=$this->service($http);
+        try {$service->incorporate($this->person($id),10,true,$evidence);self::fail();} catch(IncorporationException $e){self::assertSame('TRANSPORT_OR_RESPONSE',$e->reason);}
+        $saved=$this->store->find($id);
+        $service->retry($id,11);
+        self::assertSame($calls[0]['body'],$calls[1]['body']);
+        self::assertSame($calls[0]['normalized_headers']['idempotency-key'],$calls[1]['normalized_headers']['idempotency-key']);
+        self::assertNotSame($calls[0]['normalized_headers']['authorization'],$calls[1]['normalized_headers']['authorization']);
+        self::assertSame($saved['payload'],$this->store->find($id)['payload']);
+    }
+
+    public function testRejectsInvalidEvidenceAndDoesNotAddItWithoutAccount(): void
+    {
+        $id=$this->personIds[0];$valid=['given_name'=>'Nombre','family_name'=>'Apellido','email'=>'synthetic@example.org','organization_ref'=>null,'verified_attributes'=>['email']];
+        foreach ([[$valid,false], [array_replace($valid,['email'=>'not-email']),true], [array_replace($valid,['verified_attributes'=>['email','email']]),true], [array_replace($valid,['verified_attributes'=>['email','unknown']]),true]] as [$evidence,$requires]) {
+            try {$this->store->prepare($id,10,'Persona',$requires,$evidence);self::fail();}catch(IncorporationException $e){self::assertSame('INVALID_ACCOUNT_EVIDENCE',$e->reason);}
+            self::assertNull($this->store->find($id));
+        }
+        $record=$this->store->prepare($id,10,'Persona',false);
+        self::assertArrayNotHasKey('account_evidence',$record['payload']);
+    }
+
+    public function testHistoricalRequestWithoutEvidenceIsNeverRetroactivelyChanged(): void
+    {
+        $id=$this->personIds[0];$old=$this->store->prepare($id,10,'Persona',true);
+        $new=$this->store->prepare($id,10,'Persona',true,['given_name'=>'Nombre','family_name'=>'Apellido','email'=>'synthetic@example.org','organization_ref'=>null,'verified_attributes'=>['email']]);
+        self::assertArrayNotHasKey('account_evidence',$new['payload']);
+        self::assertSame($old['idempotency_key'],$new['idempotency_key']);
+        self::assertSame($old['payload'],$new['payload']);
+    }
+
     private function service(MockHttpClient $http,bool $enabled=true): IncorporationService
     {
         return new IncorporationService($this->store,new InteroperabilityIncorporationClient($http,$enabled,'https://interop.example','sgu-test-incorporation','mes-incorporation-api','key-test',$this->keyFile));
