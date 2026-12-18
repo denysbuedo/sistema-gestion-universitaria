@@ -114,6 +114,7 @@ class InstallConfig
         $functionalities[] = Functionality::createFunctionality("MODULE_PERSON", "ROLE_GEST_NIVESC", "Gestionar nivel escolar", "Gestionar nivel escolar");
         $functionalities[] = Functionality::createFunctionality("MODULE_PERSON", "ROLE_GEST_ORGANZ", "Gestionar organizaciones", "Gestionar organizaciones");
         $functionalities[] = Functionality::createFunctionality("MODULE_PERSON", "ROLE_GEST_PERSON", "Directorio de personas", "Directorio de personas");
+        $functionalities[] = Functionality::createFunctionality("MODULE_PERSON", "ROLE_COTEJAR_IDENTIDAD", "Cotejar identidad", "Cotejo documental de personas de su entidad");
         $functionalities[] = Functionality::createFunctionality("MODULE_PERSON", "ROLE_GEST_PROF", "Gestionar profesiones", "Gestionar profesiones");
 //        $functionalities[] = Functionality::createFunctionality("MODULE_PERSON", "ROLE_GEST_RESPONS", "Gestionar responsables", "Gestionar responsables");
         $functionalities[] = Functionality::createFunctionality("MODULE_PERSON", "ROLE_GEST_TYPORG", "Gestionar tipos de organización", "Gestionar tipos de organización");
@@ -451,6 +452,9 @@ class InstallConfig
     public static function defineRoles(): array
     {
         $roles = array();
+
+        $roles[] = Role::createRole('ROL_COTEJO_IDENTIDAD', 'Responsable de cotejo de identidad', 'Cotejo documental de personas de su entidad')
+            ->addFunctionality('ROLE_COTEJAR_IDENTIDAD');
 
         $roles[] = Role::createRole('ROL_ADMIN', "Administrador de Seguridad", "Rol con permisos a las gestiones administrativas de seguridad")
             ->addFunctionality("ROLE_PORTADA_ADMIN")

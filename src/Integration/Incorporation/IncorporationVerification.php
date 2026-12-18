@@ -2,19 +2,30 @@
 declare(strict_types=1);
 namespace App\Integration\Incorporation;
 use Doctrine\DBAL\Connection;
+use App\Repository\Personal\PersonaRepository;
+use App\Services\PersonaInstitutionResolver;
 
 /** Cotejo documental protegido; Plataforma es responsable de verificar el correo. */
 final class IncorporationVerification
 {
     private const TABLE='personal.tbd_incorporacion_verificacion';
-    public function __construct(private readonly Connection $db, private readonly string $verificationOperators, private readonly string $verificationSource) {}
+    public function __construct(private readonly Connection $db, private readonly PersonaRepository $people, private readonly PersonaInstitutionResolver $institutions, private readonly string $verificationSource) {}
     public function availableFor(int $actor): bool
     {
-        return $actor>0 && in_array((string)$actor,array_map('trim',explode(',',$this->verificationOperators)),true) && trim($this->verificationSource)!=='';
+        if ($actor<=0 || trim($this->verificationSource)==='') return false;
+        return (bool)$this->db->fetchOne("SELECT 1 FROM seguridad.tbd_usuario u JOIN seguridad.tbr_user_rol ur ON ur.user_id=u.id JOIN seguridad.tbd_rol r ON r.id=ur.rol_id JOIN seguridad.tbr_rol_funcionalidad rf ON rf.rol_id=r.id JOIN seguridad.tbd_funcionalidad f ON f.id=rf.funcionalidad_id WHERE u.id=? AND u.activo=true AND r.activo=true AND r.role_key='ROL_COTEJO_IDENTIDAD' AND f.activo=true AND f.role_key='ROLE_COTEJAR_IDENTIDAD' LIMIT 1",[$actor]);
+    }
+    public function availableForPerson(int $actor,int $person): bool
+    {
+        if (!$this->availableFor($actor)) return false;
+        $operator=$this->people->findOneBy(['usuario'=>$actor]);$target=$this->people->find($person);
+        if (!$operator || !$operator->getActivo() || !$target || !$target->getActivo()) return false;
+        $own=$this->institutions->resolve($operator);$other=$this->institutions->resolve($target);
+        return $own !== null && $other !== null && $own->getActivo() && $other->getActivo() && $own->getId()===$other->getId();
     }
     public function begin(int $person,int $actor,string $given,string $family,string $email,string $sourceRef): string
     {
-        if (!$this->availableFor($actor)) throw new IncorporationException('VERIFICATION_NOT_AUTHORIZED');
+        if (!$this->availableForPerson($actor,$person)) throw new IncorporationException('VERIFICATION_NOT_AUTHORIZED');
         $given=trim($given);$family=trim($family);$email=trim($email);$sourceRef=trim($sourceRef);
         if ($person<=0 || $given==='' || mb_strlen($given)>128 || $family==='' || mb_strlen($family)>255 || strlen($email)>254 || !filter_var($email,FILTER_VALIDATE_EMAIL) || $sourceRef==='' || mb_strlen($sourceRef)>255 || mb_strlen($this->verificationSource)>128) throw new IncorporationException('VERIFICATION_INVALID_DATA');
         $evidence=IncorporationJson::uuid();
@@ -33,7 +44,7 @@ final class IncorporationVerification
     }
     public function approvedEvidence(int $person,int $actor,array $values): ?string
     {
-        if (!$this->availableFor($actor)) return null;
+        if (!$this->availableForPerson($actor,$person)) return null;
         $row=$this->db->fetchAssociative('SELECT evidence_ref,actor_id FROM '.self::TABLE.' WHERE persona_id=? AND source_type=? AND given_name=? AND family_name=? AND email=? AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1',[$person,$this->verificationSource,$values['given_name'],$values['family_name'],$values['email']]);
         return $row && $this->availableFor((int)$row['actor_id']) ? $row['evidence_ref'] : null;
     }

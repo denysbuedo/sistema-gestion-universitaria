@@ -56,8 +56,8 @@ final class IncorporationController extends AbstractController
         }
         $response = $this->render('modules/personal/persona/incorporacion.html.twig', [
             'persona' => $person, 'incorporacion' => $record, 'form' => $form?->createView(),
-            'verification_available' => $this->verification->availableFor((int)$this->getUser()->getId()),
-            'verification' => $this->verification->availableFor((int)$this->getUser()->getId()) ? $this->verification->latest($id) : null,
+            'verification_available' => $this->verification->availableForPerson((int)$this->getUser()->getId(),$id),
+            'verification' => $this->verification->availableForPerson((int)$this->getUser()->getId(),$id) ? $this->verification->latest($id) : null,
         ]);
         $response->headers->set('Cache-Control', 'no-store, private');
         return $response;

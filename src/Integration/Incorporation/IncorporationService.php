@@ -56,7 +56,7 @@ final class IncorporationService
         $this->requireEnabled();
         $record=$this->store->find($personaId);
         $account=$record['payload']['account_evidence'] ?? null;
-        if (!$record || !$account || ($account['verified_attributes'] ?? null)!==['familyName','givenName'] || !$this->verification || !$this->verification->availableFor($actorId) || !$this->verification->proves($record['evidence_ref'],$personaId,$account)) throw new IncorporationException('CONTACT_CHALLENGE_NOT_AVAILABLE');
+        if (!$record || !$account || ($account['verified_attributes'] ?? null)!==['familyName','givenName'] || !$this->verification || !$this->verification->availableForPerson($actorId,$personaId) || !$this->verification->proves($record['evidence_ref'],$personaId,$account)) throw new IncorporationException('CONTACT_CHALLENGE_NOT_AVAILABLE');
         $record=$this->store->prepareContactChallenge($personaId);
         if (!empty($record['contact_challenge_id']) && ($record['contact_delivery_status'] ?? null)!=='DISPATCHING') return $record;
         try {
