@@ -45,6 +45,8 @@ final class IncorporationService
     private function send(array $record, int $actorId, bool $poll): array
     {
         if (!$poll && in_array($record['status'], ['COMPLETED', 'REJECTED', 'FAILED'], true)) return $record;
+        // Preserve historical requests, but do not submit assertions unsupported by recoverable verification.
+        if (!$poll && !empty($record['payload']['account_evidence']['verified_attributes'])) throw new IncorporationException('ATTRIBUTE_VERIFICATION_UNAVAILABLE');
         $id = (int) $record['persona_id'];
         $this->store->attempt($id, $actorId, $poll ? 'STATUS' : 'SUBMIT');
         try {

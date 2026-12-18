@@ -39,7 +39,7 @@ final class IncorporationController extends AbstractController
                             'family_name' => trim((string) $form->get('familyName')->getData()),
                             'email' => trim((string) $form->get('activationEmail')->getData()),
                             'organization_ref' => trim((string) $form->get('organizationRef')->getData()) ?: null,
-                            'verified_attributes' => $form->get('verifiedAttributes')->getData() ?? [],
+                            'verified_attributes' => [],
                         ];
                     }
                     $this->service->incorporate($person, (int) $this->getUser()->getId(), (bool) $form->get('requiresAccount')->getData(), $accountEvidence);

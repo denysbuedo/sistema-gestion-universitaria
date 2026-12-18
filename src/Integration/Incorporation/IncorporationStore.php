@@ -48,6 +48,8 @@ final class IncorporationStore
                     || array_diff($verified, ['givenName','familyName','email'])) {
                     throw new IncorporationException('INVALID_ACCOUNT_EVIDENCE');
                 }
+                // A self-declaration cannot satisfy the institutional verification standard.
+                if ($verified !== []) throw new IncorporationException('ATTRIBUTE_VERIFICATION_UNAVAILABLE');
                 $accountEvidence['given_name'] = trim($accountEvidence['given_name']);
                 $accountEvidence['family_name'] = trim($accountEvidence['family_name']);
                 sort($accountEvidence['verified_attributes']);

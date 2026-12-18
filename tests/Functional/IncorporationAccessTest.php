@@ -60,6 +60,7 @@ final class IncorporationAccessTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('input[name="incorporation[confirmEvidence]"]');
         self::assertSelectorExists('input[name="incorporation[_token]"]');
+        self::assertSelectorNotExists('input[name^="incorporation[verifiedAttributes]"]');
         $form=$client->getCrawler()->selectButton('Incorporar persona')->form();
         $form['incorporation[requiresAccount]']->tick();
         $form['incorporation[confirmEvidence]']->tick();

@@ -139,11 +139,11 @@ final class IncorporationServiceTest extends KernelTestCase
     public function testEvidenceIsSnapshottedBeforeSendAndRetryNeverChangesIt(): void
     {
         $calls=[]; $id=$this->personIds[0];
-        $evidence=['given_name'=>'José','family_name'=>'Pérez','email'=>'synthetic@example.org','organization_ref'=>'urn:example:university','verified_attributes'=>['givenName','familyName','email']];
+        $evidence=['given_name'=>'José','family_name'=>'Pérez','email'=>'synthetic@example.org','organization_ref'=>'urn:example:university','verified_attributes'=>[]];
         $http=new MockHttpClient(function($method,$url,$options)use(&$calls,$id,$evidence){
             $stored=$this->store->find($id);
             self::assertSame('synthetic@example.org',$stored['payload']['account_evidence']['email']);
-            self::assertSame(['email','familyName','givenName'],$stored['payload']['account_evidence']['verified_attributes']);
+            self::assertSame([],$stored['payload']['account_evidence']['verified_attributes']);
             $calls[]=$options;
             if(count($calls)===1)throw new TransportException('timeout');
             return new MockResponse(json_encode($this->result()),['http_code'=>202]);
@@ -165,6 +165,8 @@ final class IncorporationServiceTest extends KernelTestCase
             try {$this->store->prepare($id,10,'Persona',$requires,$evidence);self::fail();}catch(IncorporationException $e){self::assertSame('INVALID_ACCOUNT_EVIDENCE',$e->reason);}
             self::assertNull($this->store->find($id));
         }
+        try {$this->store->prepare($id,10,'Persona',true,$valid);self::fail();} catch(IncorporationException $e){self::assertSame('ATTRIBUTE_VERIFICATION_UNAVAILABLE',$e->reason);}
+        self::assertNull($this->store->find($id));
         $record=$this->store->prepare($id,10,'Persona',false);
         self::assertArrayNotHasKey('account_evidence',$record['payload']);
     }
