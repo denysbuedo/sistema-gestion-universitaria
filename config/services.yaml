@@ -5,6 +5,10 @@
 # https://symfony.com/doc/current/best_practices/configuration.html#application-related-configuration
 parameters:
   env(INTEROP_INCORPORATION_ENABLED): '0'
+  env(INCORPORATION_VERIFICATION_OPERATORS): ''
+  env(INCORPORATION_VERIFICATION_SOURCE): ''
+  env(INCORPORATION_VERIFICATION_BASE_URL): ''
+  env(INCORPORATION_VERIFICATION_SECRET): ''
   env(INTEROP_INCORPORATION_BASE_URL): ''
   env(INTEROP_INCORPORATION_ISSUER): ''
   env(INTEROP_INCORPORATION_AUDIENCE): 'mes-incorporation-api'
@@ -225,4 +229,24 @@ services:
       $incorporationKeyId: '%env(INTEROP_INCORPORATION_KEY_ID)%'
       $incorporationPrivateKeyFile: '%env(INTEROP_INCORPORATION_PRIVATE_KEY_FILE)%'
       $incorporationPrivateKeyPassphrase: '%env(INTEROP_INCORPORATION_PRIVATE_KEY_PASSPHRASE)%'
+
+  App\Integration\Incorporation\IncorporationVerification:
+    arguments:
+      $notifications: '@app.incorporation.verification.notification_client'
+      $verificationOperators: '%env(INCORPORATION_VERIFICATION_OPERATORS)%'
+      $verificationSource: '%env(INCORPORATION_VERIFICATION_SOURCE)%'
+      $verificationBaseUrl: '%env(INCORPORATION_VERIFICATION_BASE_URL)%'
+      $verificationSecret: '%env(INCORPORATION_VERIFICATION_SECRET)%'
+
+  app.incorporation.verification.notification_client:
+    class: App\Integration\Notifications\InteroperabilityNotificationClient
+    arguments:
+      $httpClient: '@app.incorporation.http_client'
+      $interopNotificationsEnabled: '%env(bool:INTEROP_NOTIFICATIONS_ENABLED)%'
+      $interopNotificationsTokenEndpoint: '%env(INTEROP_NOTIFICATIONS_TOKEN_ENDPOINT)%'
+      $interopNotificationsClientId: '%env(INTEROP_NOTIFICATIONS_CLIENT_ID)%'
+      $interopNotificationsClientSecret: '%env(INTEROP_NOTIFICATIONS_CLIENT_SECRET)%'
+      $interopNotificationsEndpoint: '%env(INTEROP_NOTIFICATIONS_ENDPOINT)%'
+      $interopNotificationsExpectedAudience: '%env(INTEROP_NOTIFICATIONS_EXPECTED_AUDIENCE)%'
+      $interopNotificationsExpectedRole: '%env(INTEROP_NOTIFICATIONS_EXPECTED_ROLE)%'
 

@@ -1,0 +1,6 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verificación de correo · SGU</title></head><body>
+<main style="max-width:32rem;margin:4rem auto;font-family:Arial,sans-serif;color:#173b5e;padding:1rem"><h1>Verificación de correo</h1>
+{% if result is same as(true) %}<p>Correo verificado. Puede cerrar esta página.</p>{% else %}
+{% if result is same as(false) %}<p>No fue posible verificar el código. Puede estar incorrecto, vencido o ya utilizado.</p>{% endif %}
+<p>Introduzca el código recibido por correo. Caduca en diez minutos y solo puede usarse una vez.</p>
+<form method="post"><input type="hidden" name="_token" value="{{ csrf_token('incorporacion_contacto_' ~ challenge) }}"><label for="code">Código</label> <input id="code" name="code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required autocomplete="one-time-code"><button type="submit">Verificar</button></form>{% endif %}</main></body></html>

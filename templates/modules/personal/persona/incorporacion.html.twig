@@ -11,6 +11,19 @@
             <h2 style="font-size:18px;font-weight:500;">{{ persona.primerNombre }} {{ persona.segundoNombre }} {{ persona.primerApellido }} {{ persona.segundoApellido }}</h2>
             <p class="text-muted">Se comunica la referencia de SGU y su procedencia. Si solicita acceso, se enviarán también los datos de cuenta y el correo de activación indicados.</p>
             {% if form %}
+                {% if verification_available %}
+                <section class="border rounded p-3 mb-3"><h2 style="font-size:18px">Cotejo de identidad y correo</h2>
+                <p>Compruebe el nombre y los apellidos mostrados contra la fuente documental autorizada y registre una referencia recuperable. Confirme con el titular la autorización del correo.</p>
+                {% if verification %}<dl><dt>Referencia de evidencia</dt><dd>{{ verification.evidence_ref }}</dd><dt>Fuente y referencia documental</dt><dd>{{ verification.source_type }} · {{ verification.source_ref }}</dd><dt>Datos cotejados</dt><dd>{{ verification.given_name }} {{ verification.family_name }}</dd><dt>Operador y fecha del cotejo</dt><dd>{{ verification.actor_id }} · {{ verification.identity_checked_at }}</dd><dt>Correo y comprobación</dt><dd>{{ verification.email }} · {{ verification.email_verified_at|default('pendiente') }}</dd><dt>Autorización de contacto</dt><dd>{{ verification.contact_authorized_at }}</dd>{% if verification.revoked_at %}<dt>Revocada</dt><dd>{{ verification.revoked_at }}</dd>{% endif %}</dl>{% endif %}
+                <form action="{{ path('app_persona_incorporacion_verificar', {id:persona.id}) }}" method="post">
+                    <input type="hidden" name="_token" value="{{ csrf_token('incorporacion_verificar_' ~ persona.id) }}">
+                    <label for="source_ref">Referencia del documento o registro consultado</label><input class="form-control mb-2" id="source_ref" name="source_ref" maxlength="255" required>
+                    <label for="verification_email">Correo autorizado por el titular</label><input class="form-control mb-2" id="verification_email" type="email" name="email" maxlength="254" required>
+                    <label><input type="checkbox" name="identity_confirmed" value="1" required> Cotejé nombre y apellidos con la fuente autorizada.</label><br>
+                    <label><input type="checkbox" name="contact_authorized" value="1" required> El titular autorizó este correo para la activación.</label><br>
+                    <button class="btn btn-outline-primary" type="submit">Enviar código de verificación</button>
+                </form></section>
+                {% endif %}
                 {{ form_start(form) }}
                 {{ form_errors(form) }}
                 {{ form_row(form.requiresAccount) }}

@@ -7,7 +7,7 @@ use App\Entity\Personal\Persona;
 
 final class IncorporationService
 {
-    public function __construct(private readonly IncorporationStore $store, private readonly InteroperabilityIncorporationClient $client) {}
+    public function __construct(private readonly IncorporationStore $store, private readonly InteroperabilityIncorporationClient $client, private readonly ?IncorporationVerification $verification = null) {}
 
     public function isEnabled(): bool { return $this->client->isEnabled(); }
 
@@ -22,7 +22,16 @@ final class IncorporationService
         $this->requireEnabled();
         $name = trim(implode(' ', array_filter([$persona->getPrimerNombre(), $persona->getSegundoNombre(), $persona->getPrimerApellido(), $persona->getSegundoApellido()], static fn ($part) => $part !== null && $part !== '')));
         if (!$persona->getActivo() || $name === '' || mb_strlen($name) > 200) throw new IncorporationException('LOCAL_PERSON_INVALID');
-        $record = $this->store->prepare((int) $persona->getId(), $actorId, $name, $requiresAccount, $accountEvidence);
+        $reference=null;
+        if ($accountEvidence !== null && $this->verification !== null) {
+            $given=trim(implode(' ',array_filter([$persona->getPrimerNombre(),$persona->getSegundoNombre()])));
+            $family=trim(implode(' ',array_filter([$persona->getPrimerApellido(),$persona->getSegundoApellido()])));
+            if (($accountEvidence['given_name']??null)===$given && ($accountEvidence['family_name']??null)===$family) {
+                $reference=$this->verification->approvedEvidence((int)$persona->getId(),$actorId,$accountEvidence);
+                if ($reference !== null) $accountEvidence['verified_attributes']=['email','familyName','givenName'];
+            }
+        }
+        $record = $this->store->prepare((int) $persona->getId(), $actorId, $name, $requiresAccount, $accountEvidence, $reference);
         return $this->send($record, $actorId, false);
     }
 
@@ -46,7 +55,7 @@ final class IncorporationService
     {
         if (!$poll && in_array($record['status'], ['COMPLETED', 'REJECTED', 'FAILED'], true)) return $record;
         // Preserve historical requests, but do not submit assertions unsupported by recoverable verification.
-        if (!$poll && !empty($record['payload']['account_evidence']['verified_attributes'])) throw new IncorporationException('ATTRIBUTE_VERIFICATION_UNAVAILABLE');
+        if (!$poll && !empty($record['payload']['account_evidence']['verified_attributes']) && (($record['payload']['account_evidence']['verified_attributes'] !== ['email','familyName','givenName']) || !$this->verification || !$this->verification->proves($record['evidence_ref'],(int)$record['persona_id'],$record['payload']['account_evidence']))) throw new IncorporationException('ATTRIBUTE_VERIFICATION_UNAVAILABLE');
         $id = (int) $record['persona_id'];
         $this->store->attempt($id, $actorId, $poll ? 'STATUS' : 'SUBMIT');
         try {

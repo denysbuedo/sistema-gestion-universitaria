@@ -6,6 +6,7 @@ use App\Entity\Personal\Persona;
 use App\Form\Personal\IncorporationType;
 use App\Integration\Incorporation\IncorporationException;
 use App\Integration\Incorporation\IncorporationService;
+use App\Integration\Incorporation\IncorporationVerification;
 use App\Repository\Personal\PersonaRepository;
 use App\Services\PersonaInstitutionResolver;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,7 +20,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/personal/persona/{id}/incorporacion', requirements: ['id' => '\\d+'])]
 final class IncorporationController extends AbstractController
 {
-    public function __construct(private readonly IncorporationService $service, private readonly PersonaRepository $people, private readonly PersonaInstitutionResolver $institutions) {}
+    public function __construct(private readonly IncorporationService $service, private readonly PersonaRepository $people, private readonly PersonaInstitutionResolver $institutions, private readonly IncorporationVerification $verification) {}
 
     #[Route('', name: 'app_persona_incorporacion', methods: ['GET', 'POST'])]
     public function index(int $id, Request $request): Response
@@ -55,9 +56,29 @@ final class IncorporationController extends AbstractController
         }
         $response = $this->render('modules/personal/persona/incorporacion.html.twig', [
             'persona' => $person, 'incorporacion' => $record, 'form' => $form?->createView(),
+            'verification_available' => $this->verification->availableFor((int)$this->getUser()->getId()),
+            'verification' => $this->verification->availableFor((int)$this->getUser()->getId()) ? $this->verification->latest($id) : null,
         ]);
         $response->headers->set('Cache-Control', 'no-store, private');
         return $response;
+    }
+
+    #[Route('/verificar', name: 'app_persona_incorporacion_verificar', methods: ['POST'])]
+    public function verify(int $id, Request $request): Response
+    {
+        $person=$this->authorizedPerson($id);
+        if (!$this->isCsrfTokenValid('incorporacion_verificar_'.$id,(string)$request->request->get('_token'))) throw $this->createAccessDeniedException();
+        if ($request->request->get('identity_confirmed') !== '1' || $request->request->get('contact_authorized') !== '1') {
+            $this->addFlash('error','Confirme el cotejo documental y la autorización del titular.');
+        } else {
+            $given=trim(implode(' ',array_filter([$person->getPrimerNombre(),$person->getSegundoNombre()])));
+            $family=trim(implode(' ',array_filter([$person->getPrimerApellido(),$person->getSegundoApellido()])));
+            try {
+                $this->verification->begin($id,(int)$this->getUser()->getId(),$given,$family,(string)$request->request->get('email'),(string)$request->request->get('source_ref'));
+                $this->addFlash('success','Se solicitó la verificación del correo. La confirmación corresponde al titular.');
+            } catch (IncorporationException $e) { $this->addFlash('error',$e->getMessage()); }
+        }
+        return $this->redirectToRoute('app_persona_incorporacion',['id'=>$id],Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{operation}', name: 'app_persona_incorporacion_operacion', requirements: ['operation' => 'estado|reintentar'], methods: ['POST'])]

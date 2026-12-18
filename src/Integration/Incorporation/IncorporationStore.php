@@ -20,10 +20,10 @@ final class IncorporationStore
         return $row;
     }
 
-    public function prepare(int $personaId, int $actorId, string $displayName, bool $requiresAccount, ?array $accountEvidence = null): array
+    public function prepare(int $personaId, int $actorId, string $displayName, bool $requiresAccount, ?array $accountEvidence = null, ?string $verifiedEvidenceRef = null): array
     {
         // Serialize double clicks/parallel tabs on the existing person, before any network I/O.
-        return $this->db->transactional(function () use ($personaId, $actorId, $displayName, $requiresAccount, $accountEvidence): array {
+        return $this->db->transactional(function () use ($personaId, $actorId, $displayName, $requiresAccount, $accountEvidence, $verifiedEvidenceRef): array {
             if (!$this->db->fetchOne('SELECT id FROM personal.tbd_persona WHERE id = ? FOR UPDATE', [$personaId])) {
                 throw new IncorporationException('LOCAL_PERSON_NOT_FOUND');
             }
@@ -34,6 +34,7 @@ final class IncorporationStore
                 return $existing;
             }
             if (!$requiresAccount && $accountEvidence !== null) throw new IncorporationException('INVALID_ACCOUNT_EVIDENCE');
+            if ($verifiedEvidenceRef !== null && (!$requiresAccount || $accountEvidence === null)) throw new IncorporationException('INVALID_ACCOUNT_EVIDENCE');
             if ($accountEvidence !== null) {
                 $keys = array_keys($accountEvidence); sort($keys);
                 $verified = $accountEvidence['verified_attributes'] ?? null;
@@ -49,13 +50,15 @@ final class IncorporationStore
                     throw new IncorporationException('INVALID_ACCOUNT_EVIDENCE');
                 }
                 // A self-declaration cannot satisfy the institutional verification standard.
-                if ($verified !== []) throw new IncorporationException('ATTRIBUTE_VERIFICATION_UNAVAILABLE');
+                if ($verified !== []) {
+                    if ($verified !== ['email','familyName','givenName'] || !$verifiedEvidenceRef || !$this->db->fetchOne('SELECT evidence_ref FROM personal.tbd_incorporacion_verificacion WHERE evidence_ref=? AND persona_id=? AND given_name=? AND family_name=? AND email=? AND revoked_at IS NULL AND email_verified_at IS NOT NULL AND email_verified_at >= CURRENT_TIMESTAMP - INTERVAL \'30 days\' FOR UPDATE',[$verifiedEvidenceRef,$personaId,$accountEvidence['given_name'],$accountEvidence['family_name'],$accountEvidence['email']])) throw new IncorporationException('ATTRIBUTE_VERIFICATION_UNAVAILABLE');
+                } elseif ($verifiedEvidenceRef !== null) throw new IncorporationException('INVALID_ACCOUNT_EVIDENCE');
                 $accountEvidence['given_name'] = trim($accountEvidence['given_name']);
                 $accountEvidence['family_name'] = trim($accountEvidence['family_name']);
                 sort($accountEvidence['verified_attributes']);
             }
             $reference = IncorporationJson::uuid();
-            $evidence = IncorporationJson::uuid();
+            $evidence = $verifiedEvidenceRef ?? IncorporationJson::uuid();
             $now = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.uP');
             $payload = [
                 'source' => ['system' => 'sgu', 'entity' => 'persona', 'external_id' => $reference],
