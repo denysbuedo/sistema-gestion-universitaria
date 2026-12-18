@@ -180,6 +180,17 @@ final class IncorporationServiceTest extends KernelTestCase
         self::assertSame($old['payload'],$new['payload']);
     }
 
+    public function testHistoricalUnsubstantiatedClaimsAreNotResent(): void
+    {
+        $id=$this->personIds[0];
+        $record=$this->store->prepare($id,10,'Persona',true,['given_name'=>'Nombre','family_name'=>'Apellido','email'=>'synthetic@example.org','organization_ref'=>null,'verified_attributes'=>[]]);
+        $record['payload']['account_evidence']['verified_attributes']=['email'];
+        $this->db->update('personal.tbd_incorporacion_institucional',['payload'=>json_encode($record['payload'], JSON_THROW_ON_ERROR)],['persona_id'=>$id]);
+        $http=new MockHttpClient(static function(){self::fail('Unsubstantiated claims must not be sent');});
+        try {$this->service($http)->retry($id,10);self::fail();} catch(IncorporationException $e){self::assertSame('ATTRIBUTE_VERIFICATION_UNAVAILABLE',$e->reason);}
+        self::assertSame(['email'],$this->store->find($id)['payload']['account_evidence']['verified_attributes']);
+    }
+
     private function service(MockHttpClient $http,bool $enabled=true): IncorporationService
     {
         return new IncorporationService($this->store,new InteroperabilityIncorporationClient($http,$enabled,'https://interop.example','sgu-test-incorporation','mes-incorporation-api','key-test',$this->keyFile));
