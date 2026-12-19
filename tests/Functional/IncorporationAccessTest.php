@@ -21,6 +21,8 @@ final class IncorporationAccessTest extends WebTestCase
     {
         if ($this->db?->isTransactionActive()) $this->db->rollBack();
         unset($_ENV['INTEROP_INCORPORATION_ENABLED'],$_SERVER['INTEROP_INCORPORATION_ENABLED']);
+        unset($_ENV['INCORPORATION_VERIFICATION_SOURCE'],$_SERVER['INCORPORATION_VERIFICATION_SOURCE']);
+        putenv('INCORPORATION_VERIFICATION_SOURCE');
         putenv('INTEROP_INCORPORATION_ENABLED');
         parent::tearDown();
     }
@@ -106,6 +108,40 @@ final class IncorporationAccessTest extends WebTestCase
         $person=$em->getRepository(Persona::class)->findOneBy(['activo'=>true]);
         $client->loginUser($user,'main');$client->request('GET','/personal/persona/'.$person->getId().'/incorporacion');
         self::assertResponseStatusCodeSame(403,'A person manager without an institutional membership must be denied.');
+    }
+
+    public function testAuthorizedOperatorCanSelectAndRecordAnApprovedDocument(): void
+    {
+        $_ENV['INCORPORATION_VERIFICATION_SOURCE']=$_SERVER['INCORPORATION_VERIFICATION_SOURCE']='CARNET_IDENTIDAD,PASAPORTE';
+        putenv('INCORPORATION_VERIFICATION_SOURCE=CARNET_IDENTIDAD,PASAPORTE');
+        $client=$this->client(true);$this->createTestTable();
+        if (!$this->db->fetchOne("SELECT to_regclass('personal.tbd_incorporacion_verificacion')")) {
+            require_once dirname(__DIR__,2).'/migrations/Version20261218120000.php';
+            $m=new \DoctrineMigrations\Version20261218120000($this->db,new NullLogger());$m->up(new Schema());
+            foreach($m->getSql() as $q)$this->db->executeStatement($q->getStatement(),$q->getParameters(),$q->getTypes());
+        }
+        if (!$this->db->fetchOne("SELECT 1 FROM information_schema.columns WHERE table_schema='personal' AND table_name='tbd_incorporacion_institucional' AND column_name='contact_idempotency_key'")) {
+            require_once dirname(__DIR__,2).'/migrations/Version20261218130000.php';
+            $m=new \DoctrineMigrations\Version20261218130000($this->db,new NullLogger());$m->up(new Schema());
+            foreach($m->getSql() as $q)$this->db->executeStatement($q->getStatement(),$q->getParameters(),$q->getTypes());
+        }
+        if (!$this->db->fetchOne("SELECT id FROM seguridad.tbd_modulo WHERE module_key='MODULE_PERSON'")) $this->db->executeStatement("INSERT INTO seguridad.tbd_modulo (id,nombre,module_key,activo,creado,actualizado) VALUES (nextval('seguridad.tbd_modulo_id_seq'),'Personal de prueba','MODULE_PERSON',true,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)");
+        require_once dirname(__DIR__,2).'/migrations/Version20261218140000.php';
+        $m=new \DoctrineMigrations\Version20261218140000($this->db,new NullLogger());$m->up(new Schema());
+        foreach($m->getSql() as $q)$this->db->executeStatement($q->getStatement(),$q->getParameters(),$q->getTypes());
+        $admin=$this->admin();$actor=(int)$admin->getId();$entity=(int)$this->db->fetchOne('SELECT id FROM estructura.tbd_estructura ORDER BY id LIMIT 1');
+        $this->db->executeStatement('UPDATE estructura.tbd_estructura SET activo=true,es_entidad=true WHERE id=?',[$entity]);
+        $person=(int)$this->db->fetchOne('SELECT id FROM personal.tbd_persona WHERE usuario_id=?',[$actor]);
+        $this->db->executeStatement('UPDATE personal.tbd_persona SET activo=true,entidad_id=? WHERE id=?',[$entity,$person]);
+        $role=(int)$this->db->fetchOne("SELECT id FROM seguridad.tbd_rol WHERE role_key='ROL_COTEJO_IDENTIDAD'");
+        $this->db->insert('seguridad.tbr_user_rol',['user_id'=>$actor,'rol_id'=>$role]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();$client->loginUser($this->admin(),'main');
+        $crawler=$client->request('GET','/personal/persona/'.$person.'/incorporacion');self::assertResponseIsSuccessful();
+        self::assertSelectorExists('select[name="source_type"] option[value="CARNET_IDENTIDAD"]');
+        self::assertSelectorExists('select[name="source_type"] option[value="PASAPORTE"]');
+        $form=$crawler->filter('form[action$="/verificar"]')->form();$form['source_type']='PASAPORTE';$form['source_ref']='referencia-protegida';$form['email']='synthetic@example.invalid';$form['identity_confirmed']->tick();$form['contact_authorized']->tick();
+        $client->submit($form);self::assertResponseRedirects();
+        self::assertSame('PASAPORTE',$this->db->fetchOne('SELECT source_type FROM personal.tbd_incorporacion_verificacion WHERE persona_id=?',[$person]));
     }
 
     private function client(bool $enabled): KernelBrowser

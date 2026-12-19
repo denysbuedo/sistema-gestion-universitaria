@@ -58,6 +58,7 @@ final class IncorporationController extends AbstractController
             'persona' => $person, 'incorporacion' => $record, 'form' => $form?->createView(),
             'verification_available' => $this->verification->availableForPerson((int)$this->getUser()->getId(),$id),
             'verification' => $this->verification->availableForPerson((int)$this->getUser()->getId(),$id) ? $this->verification->latest($id) : null,
+            'document_types' => $this->verification->documentTypes(),
         ]);
         $response->headers->set('Cache-Control', 'no-store, private');
         return $response;
@@ -74,7 +75,7 @@ final class IncorporationController extends AbstractController
             $given=trim(implode(' ',array_filter([$person->getPrimerNombre(),$person->getSegundoNombre()])));
             $family=trim(implode(' ',array_filter([$person->getPrimerApellido(),$person->getSegundoApellido()])));
             try {
-                $this->verification->begin($id,(int)$this->getUser()->getId(),$given,$family,(string)$request->request->get('email'),(string)$request->request->get('source_ref'));
+                $this->verification->begin($id,(int)$this->getUser()->getId(),$given,$family,(string)$request->request->get('email'),(string)$request->request->get('source_ref'),(string)$request->request->get('source_type'));
                 $this->addFlash('success','Se registró el cotejo documental. Puede preparar la solicitud institucional.');
             } catch (IncorporationException $e) { $this->addFlash('error',$e->getMessage()); }
         }

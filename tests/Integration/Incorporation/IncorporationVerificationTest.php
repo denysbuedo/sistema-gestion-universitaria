@@ -41,10 +41,20 @@ final class IncorporationVerificationTest extends KernelTestCase
         $this->db->executeStatement('DELETE FROM seguridad.tbr_user_rol WHERE user_id=? AND rol_id=?',[$this->actor,$role]);
         $this->db->insert('seguridad.tbr_user_rol',['user_id'=>$this->actor,'rol_id'=>$role]);
         $this->db->executeStatement('DELETE FROM personal.tbd_incorporacion_institucional WHERE persona_id=?',[$this->person]);$this->db->executeStatement('DELETE FROM personal.tbd_incorporacion_verificacion WHERE persona_id=?',[$this->person]);
-        $this->verification=new IncorporationVerification($this->db,$people,$resolver,'documento-aceptado');$this->store=new IncorporationStore($this->db);
+        $this->verification=new IncorporationVerification($this->db,$people,$resolver,'CARNET_IDENTIDAD,PASAPORTE');$this->store=new IncorporationStore($this->db);
         $key=openssl_pkey_new(['private_key_bits'=>2048,'private_key_type'=>OPENSSL_KEYTYPE_RSA]);openssl_pkey_export($key,$pem);$this->keyFile=tempnam(sys_get_temp_dir(),'sgu-inc-');file_put_contents($this->keyFile,$pem);chmod($this->keyFile,0600);
     }
     protected function tearDown(): void {if($this->db->isTransactionActive())$this->db->rollBack();if(isset($this->keyFile))unlink($this->keyFile);parent::tearDown();}
+    public function testOnlyApprovedDocumentTypesCanBeRecorded(): void
+    {
+        self::assertSame(['CARNET_IDENTIDAD','PASAPORTE'],array_keys($this->verification->documentTypes()));
+        try {$this->verification->begin($this->person,$this->actor,'Ana','Prueba','ana@example.invalid','doc','OTRO');self::fail();}
+        catch(IncorporationException $e){self::assertSame('VERIFICATION_INVALID_DATA',$e->reason);}
+        self::assertNull($this->verification->latest($this->person));
+        $ref=$this->verification->begin($this->person,$this->actor,'Ana','Prueba','ana@example.invalid','doc','PASAPORTE');
+        self::assertSame('PASAPORTE',$this->verification->latest($this->person)['source_type']);
+        self::assertSame($ref,$this->verification->latest($this->person)['evidence_ref']);
+    }
     public function testAdministratorNeedsExplicitCotejoRole(): void
     {
         $role=(int)$this->db->fetchOne("SELECT id FROM seguridad.tbd_rol WHERE role_key='ROL_COTEJO_IDENTIDAD'");
@@ -72,11 +82,11 @@ final class IncorporationVerificationTest extends KernelTestCase
         $this->db->insert('personal.tbd_persona',$person);
         self::assertFalse($this->verification->availableForPerson($this->actor,$person['id']));
         $this->expectException(IncorporationException::class);
-        $this->verification->begin($person['id'],$this->actor,'Ana','Prueba','ana@example.invalid','doc');
+        $this->verification->begin($person['id'],$this->actor,'Ana','Prueba','ana@example.invalid','doc','CARNET_IDENTIDAD');
     }
     public function testDocumentaryEvidenceIsScopedAndDoesNotAssertEmail(): void
     {
-        $ref=$this->verification->begin($this->person,$this->actor,'Ana','Prueba','ana@example.invalid','registro-protegido-1');
+        $ref=$this->verification->begin($this->person,$this->actor,'Ana','Prueba','ana@example.invalid','registro-protegido-1','CARNET_IDENTIDAD');
         $values=['given_name'=>'Ana','family_name'=>'Prueba','email'=>'ana@example.invalid','organization_ref'=>null,'verified_attributes'=>['familyName','givenName']];
         self::assertSame($ref,$this->verification->approvedEvidence($this->person,$this->actor,$values));
         self::assertNull($this->verification->approvedEvidence($this->person,0,$values));
@@ -84,10 +94,11 @@ final class IncorporationVerificationTest extends KernelTestCase
         $record=$this->store->prepare($this->person,$this->actor,'Ana Prueba',true,$values,$ref);
         self::assertSame($ref,$record['payload']['provenance']['evidence_ref']);self::assertNotContains('email',$record['payload']['account_evidence']['verified_attributes']);
         self::assertSame('registro-protegido-1',$this->verification->latest($this->person)['source_ref']);
+        self::assertSame('CARNET_IDENTIDAD',$this->verification->latest($this->person)['source_type']);
     }
     public function testChallengeKeySurvivesTimeoutAndNoAutomaticResend(): void
     {
-        $ref=$this->verification->begin($this->person,$this->actor,'Ana','Prueba','ana@example.invalid','doc-1');
+        $ref=$this->verification->begin($this->person,$this->actor,'Ana','Prueba','ana@example.invalid','doc-1','PASAPORTE');
         $values=['given_name'=>'Ana','family_name'=>'Prueba','email'=>'ana@example.invalid','organization_ref'=>null,'verified_attributes'=>['familyName','givenName']];
         $record=$this->store->prepare($this->person,$this->actor,'Ana Prueba',true,$values,$ref);$request=IncorporationJson::uuid();
         $this->store->apply($this->person,$this->actor,['requestId'=>$request,'status'=>'PENDING_ACCOUNT','correlationId'=>$record['correlation_id'],'updatedAt'=>'2026-12-18T12:00:00Z']);
