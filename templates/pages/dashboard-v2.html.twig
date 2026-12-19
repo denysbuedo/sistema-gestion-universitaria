@@ -38,9 +38,10 @@
         {% if hasRoles('ROLE_HOME_RRHH') %}{{ _self.process('app_rrhh_portada','recursos humanos rrhh plantilla personal','users','Recursos humanos','Plantillas, indicadores laborales y gestión del capital humano.','Capital humano','#8b3d70') }}{% endif %}
     </div></section>
 
-    {% if hasRoles('ROLE_HOME_PERSONAL') or hasRoles('ROLE_HOME_INSTIT') or (hasRoles('ROLE_HOME_STRUCT') and not hasRoles('ROLE_HOME_RRHH')) or hasRoles('ROLE_HOME_REPORT') or hasRoles('ROLE_HOME_ADMIN') or hasRoles('ROLE_HOME_TRAZAS') %}
+    {% if hasRoles('ROLE_HOME_PERSONAL') or is_granted('ROLE_COTEJAR_IDENTIDAD') or hasRoles('ROLE_HOME_INSTIT') or (hasRoles('ROLE_HOME_STRUCT') and not hasRoles('ROLE_HOME_RRHH')) or hasRoles('ROLE_HOME_REPORT') or hasRoles('ROLE_HOME_ADMIN') or hasRoles('ROLE_HOME_TRAZAS') %}
     <section class="section" data-section><div class="section__head"><div><h2 class="section__title">Gestión y control</h2><p class="section__description">Catálogos, configuración, reportes y auditoría</p></div><span class="section__count" data-count></span></div><div class="tools-grid">
         {% if hasRoles('ROLE_HOME_PERSONAL') %}{{ _self.tool('app_personal_portada','personal expedientes personas','id-card','Personal','Expedientes y datos de personas') }}{% endif %}
+        {% if is_granted('ROLE_COTEJAR_IDENTIDAD') %}{{ _self.tool('app_cotejo_personas','cotejo identidad incorporacion personas','id-card','Cotejo de identidad','Incorporación de personas de su entidad') }}{% endif %}
         {% if hasRoles('ROLE_HOME_INSTIT') %}{{ _self.tool('app_institucion_portada','instituciones universidades centros','university','Instituciones','Universidades y entidades adscritas') }}{% endif %}
         {% if hasRoles('ROLE_HOME_STRUCT') and not hasRoles('ROLE_HOME_RRHH') %}{{ _self.tool('app_estructura_portada','estructura organizativa entidades áreas','sitemap','Estructura','Organización y estructuras institucionales') }}{% endif %}
         {% if hasRoles('ROLE_HOME_REPORT') %}{{ _self.tool('app_reporte_portada','reportes informes exportaciones','file-alt','Reportes','Informes y salidas consolidadas') }}{% endif %}

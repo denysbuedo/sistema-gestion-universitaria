@@ -1,0 +1,26 @@
+{% extends 'baseAdmin.html.twig' %}
+{% block title %}Cotejo de identidad{% endblock %}
+{% block body %}
+<section class="py-3" style="max-width:1200px;margin:auto;">
+  <header class="d-flex justify-content-between align-items-start flex-wrap mb-4" style="gap:12px;">
+    <div><h1 style="font-size:26px;font-weight:500;color:#134679;">Cotejo de identidad</h1>
+    <p class="text-muted mb-0">Incorporación institucional de personas{% if entidad %} · {{ entidad.nombre }}{% endif %}</p></div>
+    <a class="btn btn-outline-secondary" href="{{ path('app_dash_board') }}"><i class="fas fa-arrow-left mr-2"></i>Volver al inicio</a>
+  </header>
+  {% if not entidad %}
+    <div class="alert alert-warning">Su cuenta no tiene una persona activa vinculada a una entidad activa. Solicite al administrador de SGU que revise la persona y la entidad asociadas a su usuario.</div>
+  {% elseif not incorporation_enabled %}
+    <div class="alert alert-info">La incorporación institucional no está habilitada en este entorno.</div>
+  {% elseif not verification_available %}
+    <div class="alert alert-warning">El cotejo no está disponible. Solicite al administrador que revise el rol asignado y la configuración de documentos.</div>
+  {% else %}
+    <div class="card" style="box-shadow:none;border:1px solid #dfe6ed;"><div class="card-body">
+      <p class="text-muted">Seleccione una persona de su entidad para registrar el cotejo o consultar su incorporación.</p>
+      {% if personas is empty %}<p>No hay personas activas registradas en su entidad.</p>{% else %}
+      <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Nombre y apellidos</th><th>Acción</th></tr></thead><tbody>
+      {% for persona in personas %}<tr><td>{{ persona.primerNombre }} {{ persona.segundoNombre }} {{ persona.primerApellido }} {{ persona.segundoApellido }}</td><td><a class="btn btn-sm btn-outline-primary" href="{{ path('app_persona_incorporacion', {id:persona.id}) }}">Incorporar o consultar</a></td></tr>{% endfor %}
+      </tbody></table></div>{% endif %}
+    </div></div>
+  {% endif %}
+</section>
+{% endblock %}

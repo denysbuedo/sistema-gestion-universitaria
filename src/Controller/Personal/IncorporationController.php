@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-#[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_PERSON')"))]
+#[IsGranted(new Expression("is_granted('ROLE_ADMIN') or is_granted('ROLE_GEST_PERSON') or is_granted('ROLE_COTEJAR_IDENTIDAD')"))]
 #[Route('/personal/persona/{id}/incorporacion', requirements: ['id' => '\\d+'])]
 final class IncorporationController extends AbstractController
 {
@@ -107,11 +107,11 @@ final class IncorporationController extends AbstractController
         if (!$this->service->isEnabled()) throw $this->createNotFoundException();
         $person = $this->people->find($id);
         if (!$person || !$person->getActivo()) throw $this->createNotFoundException();
-        if (!$this->isGranted('ROLE_ADMIN')) {
+        if (!$this->isGranted('ROLE_ADMIN') || $this->isGranted('ROLE_COTEJAR_IDENTIDAD')) {
             $operator = $this->people->findOneBy(['usuario' => $this->getUser()->getId()]);
             $ownInstitution = $operator ? $this->institutions->resolve($operator) : null;
             $targetInstitution = $this->institutions->resolve($person);
-            if (!$ownInstitution || !$targetInstitution || $ownInstitution->getId() !== $targetInstitution->getId()) {
+            if (!$operator || !$operator->getActivo() || !$ownInstitution || !$ownInstitution->getActivo() || !$targetInstitution || !$targetInstitution->getActivo() || $ownInstitution->getId() !== $targetInstitution->getId()) {
                 throw $this->createAccessDeniedException();
             }
         }

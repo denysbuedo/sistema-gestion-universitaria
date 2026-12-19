@@ -4,7 +4,7 @@
 <section class="py-3" style="max-width:1100px;margin:auto;">
     <header class="d-flex align-items-start justify-content-between flex-wrap mb-4" style="gap:16px;">
         <div><h1 style="font-size:26px;font-weight:500;color:#134679;">Incorporar persona</h1><p class="text-muted mb-0">Registro institucional y seguimiento de la solicitud.</p></div>
-        <a class="btn btn-outline-secondary" href="{{ path('app_persona_index') }}"><i class="fas fa-arrow-left mr-2"></i>Volver al directorio</a>
+        <a class="btn btn-outline-secondary" href="{{ path(is_granted('ROLE_GEST_PERSON') or is_granted('ROLE_ADMIN') ? 'app_persona_index' : 'app_cotejo_personas') }}"><i class="fas fa-arrow-left mr-2"></i>Volver al directorio</a>
     </header>
     <div class="card" style="box-shadow:none;border:1px solid #dfe6ed;border-radius:8px;">
         <div class="card-body">

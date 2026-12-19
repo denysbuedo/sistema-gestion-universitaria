@@ -5,6 +5,7 @@ namespace App\Repository\Personal;
 use App\Entity\Personal\Persona;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use App\Entity\Estructura\Estructura;
 
 /**
  * @extends ServiceEntityRepository<Persona>
@@ -16,6 +17,22 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class PersonaRepository extends ServiceEntityRepository
 {
+    /** Respeta entidad explícita y, en su ausencia, la entidad superior más cercana. */
+    public function findActivasParaCotejo(Estructura $entidad): array
+    {
+        $ids=$this->getEntityManager()->getConnection()->fetchFirstColumn(<<<'SQL'
+WITH RECURSIVE alcance AS (
+    SELECT id FROM estructura.tbd_estructura WHERE id = :entidad
+    UNION
+    SELECT e.id FROM estructura.tbd_estructura e JOIN alcance a ON e.estructura_id=a.id
+    WHERE e.es_entidad IS NOT TRUE
+)
+SELECT p.id FROM personal.tbd_persona p
+WHERE p.activo=true AND (p.entidad_id=:entidad OR (p.entidad_id IS NULL AND p.estructura_id IN (SELECT id FROM alcance)))
+SQL, ['entidad'=>$entidad->getId()]);
+        if (!$ids) return [];
+        return $this->findBy(['id'=>$ids,'activo'=>true],['primerNombre'=>'ASC','primerApellido'=>'ASC']);
+    }
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Persona::class);
